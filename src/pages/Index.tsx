@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   LayoutDashboard, ShoppingCart, CreditCard, Package, Users, Building,
@@ -229,7 +229,7 @@ const pullFromCloud = async (
 // ============ COMPONENTES ============
 const Toast = ({ msg, tipo }: { msg: string; tipo?: 'erro' }) => {
   return (
-    <div className={`fixed top-20 right-20 bg-white p-4 rounded-lg shadow-lg border-l-4 ${tipo === 'erro' ? 'border-red-500 text-red-800' : 'border-green-500 text-green-800'} font-semibold text-sm z-9999 max-w-[360px] animate-[slideIn_0.3s_ease-out] flex items-center gap-2`}>
+    <div className={`fixed top-20 right-20 bg-white p-4 rounded-lg shadow-lg border-l-4 ${tipo === 'erro' ? 'border-red-500 text-red-800' : 'border-green-500 text-green-800'} font-semibold text-sm z-[9999] max-w-[360px] flex items-center gap-2`}>
       {msg}
     </div>
   );
@@ -238,8 +238,8 @@ const Toast = ({ msg, tipo }: { msg: string; tipo?: 'erro' }) => {
 const ModalOverlay = ({ id, isOpen, onClose, children }: { id: string; isOpen: boolean; onClose: () => void; children: React.ReactNode }) => {
   if (!isOpen) return null;
   return (
-    <div className={`fixed inset-0 bg-black/80 z-1000 flex items-center justify-center p-4 overflow-y-auto ${isOpen ? 'show' : ''}`} onClick={onClose}>
-      <div className="bg-white rounded-14 max-w-lg w-full max-h-90vh overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/80 z-[1000] flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -269,7 +269,7 @@ export default function Index() {
   const [carrinho, setCarrinho] = useState<VendaItem[]>([]);
   const [formaPagSel, setFormaPagSel] = useState('dinheiro');
   const [vendaAtual, setVendaAtual] = useState<Venda | null>(null);
-  const [dadosProdutoTemporarios, setDadosProdutoTemporarios] = useState(false);
+  const [, setDadosProdutoTemporarios] = useState(false);
   const [produtoEditando, setProdutoEditando] = useState<number | null>(null);
   const [clienteEditando, setClienteEditando] = useState<number | null>(null);
   const [fornEditando, setFornEditando] = useState<number | null>(null);
@@ -278,8 +278,9 @@ export default function Index() {
   const [buscaForn, setBuscaForn] = useState('');
   const [modalAberto, setModalAberto] = useState<string | null>(null);
   const [fiadoAtual, setFiadoAtual] = useState<number | null>(null);
-  const [relDe, setRelDe] = useState('');
-  const [relAte, setRelAte] = useState('');
+  const [fiadoValor, setFiadoValor] = useState('');
+  const [relDe, setRelDe] = useState(() => new Date(new Date().setDate(1)).toISOString().slice(0, 10));
+  const [relAte, setRelAte] = useState(() => hoje());
   const [pdvBusca, setPdvBusca] = useState('');
   const [pdvCliente, setPdvCliente] = useState('');
   const [pdvDesconto, setPdvDesconto] = useState('0');
@@ -357,22 +358,34 @@ export default function Index() {
     migrarProdutos(produtos);
   }, []);
 
+  // Refs sempre atualizadas (para salvar() manual nunca gravar estado velho)
+  const stateRef = useRef({ categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios });
+  stateRef.current = { categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios };
+
   const salvar = useCallback(() => {
+    const s = stateRef.current;
     let ok = true;
-    ok = DB.set('categorias', categorias) && ok;
-    ok = DB.set('produtos', produtos) && ok;
-    ok = DB.set('clientes', clientes) && ok;
-    ok = DB.set('fornecedores', fornecedores) && ok;
-    ok = DB.set('vendas', vendas) && ok;
-    ok = DB.set('contasPagar', contasPagar) && ok;
-    ok = DB.set('contasReceber', contasReceber) && ok;
-    ok = DB.set('fiados', fiados) && ok;
-    ok = DB.set('loja', loja) && ok;
-    ok = DB.set('caixa', caixa) && ok;
-    ok = DB.set('usuarios', usuarios) && ok;
-    pushToCloud(categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios);
+    ok = DB.set('categorias', s.categorias) && ok;
+    ok = DB.set('produtos', s.produtos) && ok;
+    ok = DB.set('clientes', s.clientes) && ok;
+    ok = DB.set('fornecedores', s.fornecedores) && ok;
+    ok = DB.set('vendas', s.vendas) && ok;
+    ok = DB.set('contasPagar', s.contasPagar) && ok;
+    ok = DB.set('contasReceber', s.contasReceber) && ok;
+    ok = DB.set('fiados', s.fiados) && ok;
+    ok = DB.set('loja', s.loja) && ok;
+    ok = DB.set('caixa', s.caixa) && ok;
+    ok = DB.set('usuarios', s.usuarios) && ok;
+    pushToCloud(s.categorias, s.produtos, s.clientes, s.fornecedores, s.vendas, s.contasPagar, s.contasReceber, s.fiados, s.loja, s.caixa, s.usuarios);
     return ok;
-  }, [categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios]);
+  }, []);
+
+  // Persistência automática: sempre que qualquer dado muda, grava no navegador + nuvem
+  const primeiroRender = useRef(true);
+  useEffect(() => {
+    if (primeiroRender.current) { primeiroRender.current = false; return; }
+    salvar();
+  }, [categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios, salvar]);
 
   const sincronizarNuvem = useCallback(async () => {
     await pullFromCloud((s: any) => {
@@ -495,16 +508,16 @@ export default function Index() {
             </aside>
 
             <main className="flex-1 overflow-y-auto bg-gray-50 p-6">
-              {page === 'dashboard' && <Dashboard />}
-              {page === 'pdv' && <PDV />}
-              {page === 'caixa' && <Caixa />}
-              {page === 'produtos' && <Produtos />}
-              {page === 'clientes' && <Clientes />}
-              {page === 'fornecedores' && <Fornecedores />}
-              {page === 'financeiro' && <Financeiro />}
-              {page === 'relatorios' && <Relatorios />}
-              {page === 'loja' && <LojaConfigPage />}
-              {page === 'usuarios' && <UsuariosPage />}
+              {page === 'dashboard' && <Dashboard vendas={vendas} produtos={produtos} fiados={fiados} loja={loja} />}
+              {page === 'pdv' && <PDV produtos={produtos} clientes={clientes} caixa={caixa} carrinho={carrinho} setCarrinho={setCarrinho} pdvBusca={pdvBusca} setPdvBusca={setPdvBusca} pdvCliente={pdvCliente} setPdvCliente={setPdvCliente} pdvDesconto={pdvDesconto} setPdvDesconto={setPdvDesconto} toast={toast} abrirModal={abrirModal} />}
+              {page === 'caixa' && <Caixa caixa={caixa} setCaixa={setCaixa} salvar={salvar} toast={toast} abrirModal={abrirModal} setMovCxTipo={setMovCxTipo} setMovCxValor={setMovCxValor} setMovCxObs={setMovCxObs} />}
+              {page === 'produtos' && <Produtos produtos={produtos} setProdutos={setProdutos} categorias={categorias} fornecedores={fornecedores} buscaProdutos={buscaProdutos} setBuscaProdutos={setBuscaProdutos} salvar={salvar} toast={toast} abrirModal={abrirModal} setProdutoEditando={setProdutoEditando} setDadosProdutoTemporarios={setDadosProdutoTemporarios} setProdCodigo={setProdCodigo} setProdBarras={setProdBarras} setProdNome={setProdNome} setProdCategoria={setProdCategoria} setProdUnidade={setProdUnidade} setProdConteudo={setProdConteudo} setProdCusto={setProdCusto} setProdPreco={setProdPreco} setProdPrecoUn={setProdPrecoUn} setProdEstoque={setProdEstoque} setProdMinimo={setProdMinimo} setProdValidade={setProdValidade} setProdFornecedor={setProdFornecedor} />}
+              {page === 'clientes' && <Clientes clientes={clientes} setClientes={setClientes} fiados={fiados} buscaClientes={buscaClientes} setBuscaClientes={setBuscaClientes} salvar={salvar} toast={toast} abrirModal={abrirModal} setClienteEditando={setClienteEditando} setCliNome={setCliNome} setCliDoc={setCliDoc} setCliTelefone={setCliTelefone} setCliEmail={setCliEmail} setCliLimite={setCliLimite} setCliEndereco={setCliEndereco} />}
+              {page === 'fornecedores' && <Fornecedores fornecedores={fornecedores} setFornecedores={setFornecedores} buscaForn={buscaForn} setBuscaForn={setBuscaForn} salvar={salvar} toast={toast} abrirModal={abrirModal} setFornEditando={setFornEditando} setFornNome={setFornNome} setFornDoc={setFornDoc} setFornTelefone={setFornTelefone} setFornEmail={setFornEmail} setFornEndereco={setFornEndereco} />}
+              {page === 'financeiro' && <Financeiro contasPagar={contasPagar} setContasPagar={setContasPagar} contasReceber={contasReceber} setContasReceber={setContasReceber} fornecedores={fornecedores} clientes={clientes} fiados={fiados} setFiados={setFiados} caixa={caixa} setCaixa={setCaixa} salvar={salvar} toast={toast} abrirModal={abrirModal} setContaTipo={setContaTipo} setContaDesc={setContaDesc} setContaValor={setContaValor} setContaVenc={setContaVenc} setContaPessoa={setContaPessoa} setFiadoAtual={setFiadoAtual} setFiadoValor={setFiadoValor} />}
+              {page === 'relatorios' && <Relatorios vendas={vendas} produtos={produtos} relDe={relDe} setRelDe={setRelDe} relAte={relAte} setRelAte={setRelAte} />}
+              {page === 'loja' && <LojaConfigPage loja={loja} setLoja={setLoja} lojaNome={lojaNome} setLojaNome={setLojaNome} lojaCnpj={lojaCnpj} setLojaCnpj={setLojaCnpj} lojaTelefone={lojaTelefone} setLojaTelefone={setLojaTelefone} lojaEmail={lojaEmail} setLojaEmail={setLojaEmail} lojaEndereco={lojaEndereco} setLojaEndereco={setLojaEndereco} salvar={salvar} toast={toast} produtos={produtos} clientes={clientes} fornecedores={fornecedores} vendas={vendas} fiados={fiados} contasPagar={contasPagar} contasReceber={contasReceber} categorias={categorias} caixa={caixa} setCategorias={setCategorias} setProdutos={setProdutos} setClientes={setClientes} setFornecedores={setFornecedores} setVendas={setVendas} setContasPagar={setContasPagar} setContasReceber={setContasReceber} setFiados={setFiados} setCaixa={setCaixa} />}
+              {page === 'usuarios' && <UsuariosPage usuarios={usuarios} setUsuarios={setUsuarios} salvar={salvar} toast={toast} />}
             </main>
           </div>
         </div>
@@ -891,10 +904,9 @@ export default function Index() {
                   }
                 }
                 const clienteNome = clienteId ? (clientes.find((c) => c.id === clienteId)?.nome || 'Consumidor Final') : 'Consumidor Final';
-                carrinho.forEach((it) => {
-                  const prod = produtos.find((p) => p.id === it.produtoId);
-                  if (prod) prod.estoque = r3(Math.max(0, Number(prod.estoque) - r3(it.qtd * it.baixaPorItem)));
-                });
+                const baixa: Record<number, number> = {};
+                carrinho.forEach((it) => { baixa[it.produtoId] = (baixa[it.produtoId] || 0) + r3(it.qtd * it.baixaPorItem); });
+                setProdutos(produtos.map((p) => baixa[p.id] ? { ...p, estoque: r3(Math.max(0, Number(p.estoque) - baixa[p.id])) } : p));
                 if (formaPagSel === 'fiado') {
                   setFiados([...fiados, { id: nextId(fiados), clienteId: clienteId!, clienteNome, valor: total, descricao: 'Venda', data: new Date().toISOString(), pago: false }]);
                 }
@@ -907,11 +919,6 @@ export default function Index() {
                   total, formaPagamento: formaPagSel,
                 };
                 setVendas([...vendas, venda]);
-                let troco = 0;
-                if (formaPagSel === 'dinheiro') {
-                  const rec = parseFloat(pagValorRecebido) || 0;
-                  if (rec >= total) troco = rec - total;
-                }
                 if (caixa.aberto && formaPagSel !== 'fiado') {
                   setCaixa({ ...caixa, movimentos: [...caixa.movimentos, {
                     id: nextId(caixa.movimentos), tipo: 'venda', valor: total,
@@ -1113,12 +1120,33 @@ export default function Index() {
               <p>Saldo: <strong className="text-red-600">{fmtMoney(fiados.find((f) => f.id === fiadoAtual)?.valor || 0)}</strong></p>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Valor Recebido (R$) *</label>
-                <input value="" onChange={() => {}} type="number" min="0.01" step="0.01" className="w-full px-2 py-1 border border-gray-300 rounded" required />
+                <input value={fiadoValor} onChange={(e) => setFiadoValor(e.target.value)} type="number" min="0.01" step="0.01" className="w-full px-2 py-1 border border-gray-300 rounded" required />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-4">
               <button type="button" onClick={fecharModal} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
-              <button type="button" className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Receber</button>
+              <button type="button" onClick={() => {
+                const f = fiados.find((x) => x.id === fiadoAtual);
+                if (!f) return;
+                const v = parseFloat(fiadoValor) || 0;
+                if (v <= 0) { toast('Informe um valor válido.', 'erro'); return; }
+                const novoSaldo = r3(Number(f.valor) - v);
+                if (novoSaldo <= 0) {
+                  setFiados(fiados.map((x) => x.id === f.id ? { ...x, valor: 0, pago: true, dataPago: new Date().toISOString() } : x));
+                } else {
+                  setFiados(fiados.map((x) => x.id === f.id ? { ...x, valor: novoSaldo } : x));
+                }
+                if (caixa.aberto) {
+                  setCaixa({ ...caixa, movimentos: [...caixa.movimentos, {
+                    id: nextId(caixa.movimentos), tipo: 'recebimento', valor: v,
+                    descricao: 'Fiado ' + f.clienteNome, forma: 'dinheiro', data: new Date().toISOString(),
+                  }] });
+                }
+                fecharModal();
+                setFiadoValor('');
+                setFiadoAtual(null);
+                toast('✅ Fiado recebido: ' + fmtMoney(v));
+              }} className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Receber</button>
             </div>
           </div>
         </ModalOverlay>
@@ -1128,7 +1156,7 @@ export default function Index() {
 }
 
 // ============ DASHBOARD ============
-function Dashboard() {
+function Dashboard({ vendas, produtos, fiados, loja }: any) {
   const hj = new Date().toDateString();
   const vendasHoje = vendas.filter((v) => new Date(v.data).toDateString() === hj);
   const totalHoje = vendasHoje.reduce((s, v) => s + Number(v.total || 0), 0);
@@ -1210,7 +1238,7 @@ function Dashboard() {
 }
 
 // ============ PDV ============
-function PDV() {
+function PDV({ produtos, clientes, caixa, carrinho, setCarrinho, pdvBusca, setPdvBusca, pdvCliente, setPdvCliente, pdvDesconto, setPdvDesconto, toast, abrirModal }: any) {
   const lista = !pdvBusca ? produtos : produtos.filter((p) =>
     (p.nome || '').toLowerCase().includes(pdvBusca.toLowerCase()) ||
     (p.codigo || '').toLowerCase().includes(pdvBusca.toLowerCase()) ||
@@ -1437,7 +1465,7 @@ function PDV() {
 }
 
 // ============ CAIXA ============
-function Caixa() {
+function Caixa({ caixa, setCaixa, salvar, toast, abrirModal, setMovCxTipo, setMovCxValor, setMovCxObs }: any) {
   const saldo = caixa.movimentos.reduce((s, m) => {
     if (m.tipo === 'sangria') return s - Number(m.valor || 0);
     return s + Number(m.valor || 0);
@@ -1513,12 +1541,43 @@ function Caixa() {
           </table>
         </div>
       </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <h3 className="text-sm font-bold text-[#0b132b]">📋 Histórico de Fechamentos</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Abertura</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Fechamento</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor Inicial</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Total</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Movimentos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {caixa.fechamentos.length ? caixa.fechamentos.slice().reverse().map((f) => (
+                <tr key={f.id} className="border-b border-gray-100">
+                  <td className="px-4 py-2">{fmtDataHora(f.abertura)}</td>
+                  <td className="px-4 py-2">{fmtDataHora(f.fechamento)}</td>
+                  <td className="px-4 py-2">{fmtMoney(f.valorInicial)}</td>
+                  <td className="px-4 py-2 font-bold">{fmtMoney(f.total)}</td>
+                  <td className="px-4 py-2">{f.movimentos.length}</td>
+                </tr>
+              )) : (
+                <tr><td colSpan={5} className="px-4 py-4 text-center text-gray-400">Nenhum fechamento registrado</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
 
 // ============ PRODUTOS ============
-function Produtos() {
+function Produtos({ produtos, setProdutos, categorias, fornecedores, buscaProdutos, setBuscaProdutos, salvar, toast, abrirModal, setProdutoEditando, setDadosProdutoTemporarios, setProdCodigo, setProdBarras, setProdNome, setProdCategoria, setProdUnidade, setProdConteudo, setProdCusto, setProdPreco, setProdPrecoUn, setProdEstoque, setProdMinimo, setProdValidade, setProdFornecedor }: any) {
   const b = buscaProdutos.toLowerCase().trim();
   const lista = !b ? produtos : produtos.filter((p) =>
     (p.nome || '').toLowerCase().includes(b) ||
@@ -1641,7 +1700,7 @@ function Produtos() {
 }
 
 // ============ CLIENTES ============
-function Clientes() {
+function Clientes({ clientes, setClientes, fiados, buscaClientes, setBuscaClientes, salvar, toast, abrirModal, setClienteEditando, setCliNome, setCliDoc, setCliTelefone, setCliEmail, setCliLimite, setCliEndereco }: any) {
   const b = buscaClientes.toLowerCase().trim();
   const lista = !b ? clientes : clientes.filter((c) =>
     (c.nome || '').toLowerCase().includes(b) ||
@@ -1733,7 +1792,7 @@ function Clientes() {
 }
 
 // ============ FORNECEDORES ============
-function Fornecedores() {
+function Fornecedores({ fornecedores, setFornecedores, buscaForn, setBuscaForn, salvar, toast, abrirModal, setFornEditando, setFornNome, setFornDoc, setFornTelefone, setFornEmail, setFornEndereco }: any) {
   const b = buscaForn.toLowerCase().trim();
   const lista = !b ? fornecedores : fornecedores.filter((f) =>
     (f.nome || '').toLowerCase().includes(b) ||
@@ -1815,7 +1874,9 @@ function Fornecedores() {
 }
 
 // ============ FINANCEIRO ============
-function Financeiro() {
+function Financeiro({ contasPagar, setContasPagar, contasReceber, setContasReceber, fornecedores, clientes, fiados, setFiados, caixa, setCaixa, salvar, toast, abrirModal, setContaTipo, setContaDesc, setContaValor, setContaVenc, setContaPessoa, setFiadoAtual, setFiadoValor }: any) {
+  const [tab, setTab] = useState<'pagar' | 'receber' | 'fiado'>('pagar');
+
   const pagarConta = (id: number) => {
     const c = contasPagar.find((x) => x.id === id);
     if (!c || !confirm('Marcar como paga?')) return;
@@ -1828,6 +1889,12 @@ function Financeiro() {
     const c = contasReceber.find((x) => x.id === id);
     if (!c || !confirm('Marcar como recebida?')) return;
     setContasReceber(contasReceber.map((x) => x.id === id ? { ...x, pago: true, dataRecebimento: new Date().toISOString() } : x));
+    if (caixa.aberto) {
+      setCaixa({ ...caixa, movimentos: [...caixa.movimentos, {
+        id: nextId(caixa.movimentos), tipo: 'recebimento', valor: Number(c.valor),
+        descricao: 'Recebimento ' + c.desc, forma: 'dinheiro', data: new Date().toISOString(),
+      }] });
+    }
     salvar();
     toast('✅ Conta recebida');
   };
@@ -1845,6 +1912,33 @@ function Financeiro() {
     abrirModal('modal-conta');
   };
 
+  const abrirPagarFiado = (id: number) => {
+    const f = fiados.find((x) => x.id === id);
+    setFiadoAtual(id);
+    setFiadoValor(f ? String(f.valor) : '');
+    abrirModal('modal-pagar-fiado');
+  };
+
+  const excluirFiado = (id: number) => {
+    if (!confirm('Excluir este fiado?')) return;
+    setFiados(fiados.filter((f) => f.id !== id));
+    salvar();
+  };
+
+  const tabBtn = (id: 'pagar' | 'receber' | 'fiado', label: string) => (
+    <button
+      onClick={() => setTab(id)}
+      className={`px-4 py-2 border rounded text-sm font-medium ${tab === id ? 'bg-green-600 text-white border-green-600' : 'border-gray-300 hover:bg-gray-50'}`}
+    >{label}</button>
+  );
+
+  const pillFor = (c: any) => {
+    const venc = new Date(c.venc) < new Date() && !c.pago;
+    const pill = c.pago ? 'Pago' : (venc ? 'Vencida' : 'Pendente');
+    const pillClass = c.pago ? 'bg-green-100 text-green-700' : (venc ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700');
+    return <span className={`text-xs px-2 py-1 rounded font-bold ${pillClass}`}>{pill}</span>;
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -1852,65 +1946,159 @@ function Financeiro() {
         <p className="text-sm text-gray-500">Contas a pagar, receber e fiado</p>
       </div>
       <div className="flex gap-2">
-        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">📌 A Pagar</button>
-        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">📥 A Receber</button>
-        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">🏪 Fiado</button>
+        {tabBtn('pagar', '📌 A Pagar')}
+        {tabBtn('receber', '📥 A Receber')}
+        {tabBtn('fiado', '🏪 Fiado')}
       </div>
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-          <h3 className="text-sm font-bold text-[#0b132b]">Contas a Pagar</h3>
-          <button className="bg-green-600 text-white px-3 py-1 rounded text-sm font-bold hover:bg-green-700" onClick={() => abrirConta('pagar')}>➕ Nova</button>
+
+      {tab === 'pagar' && (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 className="text-sm font-bold text-[#0b132b]">Contas a Pagar</h3>
+            <button className="bg-green-600 text-white px-3 py-1 rounded text-sm font-bold hover:bg-green-700" onClick={() => abrirConta('pagar')}>➕ Nova</button>
+          </div>
+          <div id="cp-list">
+            {contasPagar.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Descrição</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Fornecedor</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Vencimento</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Status</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contasPagar.slice().sort((a, b) => new Date(a.venc).getTime() - new Date(b.venc).getTime()).map((c) => {
+                      const forn = c.fornecedorId ? (fornecedores.find((f) => f.id === c.fornecedorId)?.nome || '—') : '—';
+                      return (
+                        <tr key={c.id} className="border-b border-gray-100">
+                          <td className="px-4 py-2">{esc(c.desc)}</td>
+                          <td className="px-4 py-2">{esc(forn)}</td>
+                          <td className="px-4 py-2">{fmtData(c.venc)}</td>
+                          <td className="px-4 py-2">{fmtMoney(c.valor)}</td>
+                          <td className="px-4 py-2">{pillFor(c)}</td>
+                          <td className="px-4 py-2">
+                            {!c.pago && <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => pagarConta(c.id)}>✅</button>}
+                            <button className="text-red-600 hover:text-red-800" onClick={() => excluirConta(c.id, 'pagar')}>🗑️</button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="px-4 py-4 text-center text-gray-400">Nenhuma conta</p>
+            )}
+          </div>
         </div>
-        <div id="cp-list">
-          {contasPagar.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50">
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Descrição</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Fornecedor</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Vencimento</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Status</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {contasPagar.slice().sort((a, b) => new Date(a.venc).getTime() - new Date(b.venc).getTime()).map((c) => {
-                    const venc = new Date(c.venc) < new Date() && !c.pago;
-                    const pill = c.pago ? 'Pago' : (venc ? 'Vencida' : 'Pendente');
-                    const pillClass = c.pago ? 'bg-green-100 text-green-700' : (venc ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700');
-                    const forn = c.fornecedorId ? (fornecedores.find((f) => f.id === c.fornecedorId)?.nome || '—') : '—';
-                    return (
-                      <tr key={c.id} className="border-b border-gray-100">
-                        <td className="px-4 py-2">{esc(c.desc)}</td>
-                        <td className="px-4 py-2">{esc(forn)}</td>
-                        <td className="px-4 py-2">{fmtData(c.venc)}</td>
-                        <td className="px-4 py-2">{fmtMoney(c.valor)}</td>
-                        <td className="px-4 py-2"><span className={`text-xs px-2 py-1 rounded font-bold ${pillClass}`}>{pill}</span></td>
+      )}
+
+      {tab === 'receber' && (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 className="text-sm font-bold text-[#0b132b]">Contas a Receber</h3>
+            <button className="bg-green-600 text-white px-3 py-1 rounded text-sm font-bold hover:bg-green-700" onClick={() => abrirConta('receber')}>➕ Nova</button>
+          </div>
+          <div id="cr-list">
+            {contasReceber.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Descrição</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Cliente</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Vencimento</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Status</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contasReceber.slice().sort((a, b) => new Date(a.venc).getTime() - new Date(b.venc).getTime()).map((c) => {
+                      const cli = c.clienteId ? (clientes.find((x) => x.id === c.clienteId)?.nome || '—') : '—';
+                      return (
+                        <tr key={c.id} className="border-b border-gray-100">
+                          <td className="px-4 py-2">{esc(c.desc)}</td>
+                          <td className="px-4 py-2">{esc(cli)}</td>
+                          <td className="px-4 py-2">{fmtData(c.venc)}</td>
+                          <td className="px-4 py-2">{fmtMoney(c.valor)}</td>
+                          <td className="px-4 py-2">{pillFor(c)}</td>
+                          <td className="px-4 py-2">
+                            {!c.pago && <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => receberConta(c.id)}>✅</button>}
+                            <button className="text-red-600 hover:text-red-800" onClick={() => excluirConta(c.id, 'receber')}>🗑️</button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="px-4 py-4 text-center text-gray-400">Nenhuma conta</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'fiado' && (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 className="text-sm font-bold text-[#0b132b]">Fiados</h3>
+            <span className="text-sm text-gray-500">Total pendente: <strong className="text-red-600">{fmtMoney(fiados.filter((f) => !f.pago).reduce((s, f) => s + Number(f.valor || 0), 0))}</strong></span>
+          </div>
+          <div id="fiado-list">
+            {fiados.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Cliente</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Descrição</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Data</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Status</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fiados.slice().sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()).map((f) => (
+                      <tr key={f.id} className="border-b border-gray-100">
+                        <td className="px-4 py-2 font-bold">{esc(f.clienteNome)}</td>
+                        <td className="px-4 py-2">{esc(f.descricao || '—')}</td>
+                        <td className="px-4 py-2">{fmtData(f.data)}</td>
+                        <td className="px-4 py-2">{fmtMoney(f.valor)}</td>
                         <td className="px-4 py-2">
-                          {!c.pago && <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => pagarConta(c.id)}>✅</button>}
-                          <button className="text-red-600 hover:text-red-800" onClick={() => excluirConta(c.id, 'pagar')}>🗑️</button>
+                          {f.pago
+                            ? <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded font-bold">Pago</span>
+                            : <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded font-bold">Pendente</span>}
+                        </td>
+                        <td className="px-4 py-2">
+                          {!f.pago && <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => abrirPagarFiado(f.id)}>💵 Receber</button>}
+                          <button className="text-red-600 hover:text-red-800" onClick={() => excluirFiado(f.id)}>🗑️</button>
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="px-4 py-4 text-center text-gray-400">Nenhuma conta</p>
-          )}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="px-4 py-4 text-center text-gray-400">Nenhum fiado</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
 // ============ RELATÓRIOS ============
-function Relatorios() {
-  if (!relDe) setRelDe(new Date(new Date().setDate(1)).toISOString().slice(0, 10));
-  if (!relAte) setRelAte(hoje());
+function Relatorios({ vendas, produtos, relDe, setRelDe, relAte, setRelAte }: any) {
+  const [tab, setTab] = useState<'vendas' | 'estoque'>('vendas');
 
   const de = new Date(relDe + 'T00:00:00');
   const ate = new Date(relAte + 'T23:59:59');
@@ -1943,9 +2131,10 @@ function Relatorios() {
         <p className="text-sm text-gray-500">Vendas e estoque</p>
       </div>
       <div className="flex gap-2">
-        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">💰 Vendas</button>
-        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">📦 Estoque</button>
+        <button onClick={() => setTab('vendas')} className={`px-4 py-2 border rounded text-sm font-medium ${tab === 'vendas' ? 'bg-green-600 text-white border-green-600' : 'border-gray-300 hover:bg-gray-50'}`}>💰 Vendas</button>
+        <button onClick={() => setTab('estoque')} className={`px-4 py-2 border rounded text-sm font-medium ${tab === 'estoque' ? 'bg-green-600 text-white border-green-600' : 'border-gray-300 hover:bg-gray-50'}`}>📦 Estoque</button>
       </div>
+      {tab === 'vendas' && (
       <div className="bg-white rounded-lg border border-gray-200 p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div className="p-3 border border-gray-200 rounded">
@@ -1984,12 +2173,58 @@ function Relatorios() {
           </div>
         </div>
       </div>
+      )}
+      {tab === 'estoque' && (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200">
+            <h3 className="text-sm font-bold text-[#0b132b]">📦 Estoque Atual</h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-gray-50">
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Produto</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Categoria</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Estoque</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Mínimo</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Validade</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {produtos.length ? produtos.slice().sort((a, b) => Number(a.estoque) - Number(b.estoque)).map((p) => {
+                  const crit = Number(p.minimo) > 0 && Number(p.estoque) <= Number(p.minimo);
+                  const vencendo = p.validade && (new Date(p.validade).getTime() - new Date().getTime()) / 86400000 <= 30 && new Date(p.validade).getTime() >= new Date().getTime();
+                  return (
+                    <tr key={p.id} className="border-b border-gray-100">
+                      <td className="px-4 py-2 font-bold">{esc(p.nome)}</td>
+                      <td className="px-4 py-2">{esc(p.categoria || '—')}</td>
+                      <td className="px-4 py-2">{descEstoque(p)}</td>
+                      <td className="px-4 py-2">{fmtQty(p.minimo, p.unidade)}</td>
+                      <td className="px-4 py-2">{fmtData(p.validade)}</td>
+                      <td className="px-4 py-2">
+                        {crit
+                          ? <span className="bg-red-100 text-red-700 text-xs px-2 py-1 rounded font-bold">Crítico</span>
+                          : vencendo
+                            ? <span className="bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded font-bold">Vencendo</span>
+                            : <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded font-bold">OK</span>}
+                      </td>
+                    </tr>
+                  );
+                }) : (
+                  <tr><td colSpan={6} className="px-4 py-4 text-center text-gray-400">Nenhum produto</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 // ============ LOJA CONFIG ============
-function LojaConfigPage() {
+function LojaConfigPage({ loja, setLoja, lojaNome, setLojaNome, lojaCnpj, setLojaCnpj, lojaTelefone, setLojaTelefone, lojaEmail, setLojaEmail, lojaEndereco, setLojaEndereco, salvar, toast, produtos, clientes, fornecedores, vendas, fiados, contasPagar, contasReceber, categorias, caixa, setCategorias, setProdutos, setClientes, setFornecedores, setVendas, setContasPagar, setContasReceber, setFiados, setCaixa }: any) {
   const carregarLoja = () => {
     setLojaNome(loja.nome || '');
     setLojaCnpj(loja.cnpj || '');
@@ -2181,7 +2416,7 @@ function LojaConfigPage() {
 }
 
 // ============ USUARIOS ============
-function UsuariosPage() {
+function UsuariosPage({ usuarios, setUsuarios, salvar, toast }: any) {
   const aprovarUsuario = (id: number) => {
     const u = usuarios.find((x) => x.id === id);
     if (!u) return;
