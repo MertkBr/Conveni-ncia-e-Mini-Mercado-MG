@@ -66,8 +66,9 @@ type LojaConfig = {
 };
 
 // ============ SUPABASE ============
-const SUPABASE_URL = 'https://ftvzbvutrrdndnawcank.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_gJx-1FNtED_9qDZ_USSemw_STHViaU0';
+// Chaves ficam no arquivo .env (fora do GitHub). Veja .env.example
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ============ LOJAS ============
