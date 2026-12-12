@@ -2,34 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   LayoutDashboard, ShoppingCart, CreditCard, Package, Users, Building,
-  DollarSign, BarChart3, FileText, ShieldAlert, LogOut, Plus, Edit2,
-  Trash2, Search, Printer, Download, Upload, Eye, ChevronRight, AlertCircle,
-  CheckCircle, X, Menu, Barcode, Tag, Clock, Calendar, MapPin, Phone,
-  Mail, Briefcase, Home, Settings, UserPlus, UserCheck, UserX, ShieldCheck,
-  AlertTriangle, Save, Copy, RefreshCw, Link, ExternalLink, Maximize2,
-  Minimize2, PlusCircle, MinusCircle, ChevronLeft, ChevronDown, ArrowUp,
-  ArrowDown, Star, Heart, Zap, Flame, Rocket, Wifi, Battery, Cloud,
-  Database, HardDrive, Key, Lock, Unlock, Bell, MessageCircle, Mail as MailIcon,
-  AtSign, Hash, Percent, Plus as PlusIcon, Minus as MinusIcon,
-  Menu as MenuIcon, MoreHorizontal, MoreVertical, Grid, List, Kanban,
-  Calendar as CalendarIcon, Clock as ClockIcon, User as UserIcon,
-  Users as UsersIcon, Building as BuildingIcon, ShoppingBag, Receipt,
-  Thermometer, Droplets, Wind, Sun, Moon, Star as StarIcon, Heart as HeartIcon,
-  Zap as ZapIcon, Flame as FlameIcon, Rocket as RocketIcon, Wifi as WifiIcon,
-  Battery as BatteryIcon, Cloud as CloudIcon, Database as DatabaseIcon,
-  HardDrive as HardDriveIcon, Key as KeyIcon, Lock as LockIcon,
-  Unlock as UnlockIcon, Bell as BellIcon, MessageCircle as MessageCircleIcon,
-  Mail as MailIcon2, AtSign as AtSignIcon, Hash as HashIcon,
-  Percent as PercentIcon, PlusCircle as PlusCircleIcon,
-  MinusCircle as MinusCircleIcon, ChevronLeft as ChevronLeftIcon,
-  ChevronDown as ChevronDownIcon, ArrowUp as ArrowUpIcon,
-  ArrowDown as ArrowDownIcon, Star as StarIcon2, Heart as HeartIcon2,
-  Zap as ZapIcon2, Flame as FlameIcon2, Rocket as RocketIcon2,
-  Wifi as WifiIcon2, Battery as BatteryIcon2, Cloud as CloudIcon2,
-  Database as DatabaseIcon2, HardDrive as HardDriveIcon2, Key as KeyIcon2,
-  Lock as LockIcon2, Unlock as UnlockIcon2, Bell as BellIcon2,
-  MessageCircle as MessageCircleIcon2, Mail as MailIcon3,
-  AtSign as AtSignIcon2, Hash as HashIcon2, Percent as PercentIcon2,
+  Settings, ShieldAlert, Plus,
 } from 'lucide-react';
 
 // ============ TIPOS ============
@@ -198,7 +171,7 @@ const migrarProdutos = (lista: Produto[]) => {
 const pushToCloud = async (
   categorias: Categoria[], produtos: Produto[], clientes: Cliente[],
   fornecedores: Fornecedor[], vendas: Venda[], contasPagar: ContaPagar[],
-  contasReceber: ContaReceber[], fiados: Fiados, loja: LojaConfig, caixa: Caixa,
+  contasReceber: ContaReceber[], fiados: Fiado[], loja: LojaConfig, caixa: Caixa,
   usuarios: Usuario[]
 ) => {
   try {
@@ -426,12 +399,6 @@ export default function Index() {
   const abrirModal = (id: string) => setModalAberto(id);
   const fecharModal = () => setModalAberto(null);
 
-  // Login
-  const fazerLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Implementado no JSX com refs
-  };
-
   // ============ RENDER ============
   return (
     <div className="min-h-screen font-sans">
@@ -490,9 +457,7 @@ export default function Index() {
                 <select className="bg-white/10 border border-white/30 text-white px-2 py-1 rounded text-sm focus:outline-none" value={lojaAtualId} onChange={(e) => {
                   lojaAtualId = e.target.value;
                   carregarDadosLoja();
-                  sincronizarNuvem().then(() => {
-                    // re-render
-                  });
+                  sincronizarNuvem();
                 }}>
                   {LOJAS.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
                 </select>
@@ -1158,95 +1123,1159 @@ export default function Index() {
           </div>
         </ModalOverlay>
       )}
-
-      {/* Modal Registro de Usuário (Admin) */}
-      {modalAberto === 'modal-registro' && usuarioLogado?.isAdmin && (
-        <ModalOverlay id="modal-registro-admin" isOpen onClose={fecharModal}>
-          <div className="p-6">
-            <h2 className="text-lg font-bold mb-4">👤 Novo Usuário</h2>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (!regNome || !regUsuario || !regSenha) { toast('Preencha todos os campos.', 'erro'); return; }
-              if (regSenha !== regSenha2) { toast('Senhas não coincidem.', 'erro'); return; }
-              if (usuarios.some((x) => x.usuario.toLowerCase() === regUsuario.toLowerCase())) { toast('Usuário já existe.', 'erro'); return; }
-              setUsuarios([...usuarios, {
-                id: nextId(usuarios), nome: regNome, usuario: regUsuario, senha: regSenha,
-                status: 'aprovado', isAdmin: false, lojaId: regLoja,
-              }]);
-              salvar();
-              fecharModal();
-              setRegNome(''); setRegUsuario(''); setRegSenha(''); setRegSenha2('');
-              toast('✅ Usuário criado');
-            }}>
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Nome *</label>
-                  <input value={regNome} onChange={(e) => setRegNome(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Usuário *</label>
-                    <input value={regUsuario} onChange={(e) => setRegUsuario(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Loja *</label>
-                    <select value={regLoja} onChange={(e) => setRegLoja(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required>
-                      {LOJAS.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Senha *</label>
-                    <input value={regSenha} onChange={(e) => setRegSenha(e.target.value)} type="password" className="w-full px-2 py-1 border border-gray-300 rounded" required />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Confirmar *</label>
-                    <input value={regSenha2} onChange={(e) => setRegSenha2(e.target.value)} type="password" className="w-full px-2 py-1 border border-gray-300 rounded" required />
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2 mt-4">
-                  <button type="button" onClick={fecharModal} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
-                  <button type="submit" className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">💾 Salvar</button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </ModalOverlay>
-      )}
     </div>
   );
 }
 
-// ============ SUB-COMPONENTES (inline para manter tudo em um arquivo) ============
-
+// ============ DASHBOARD ============
 function Dashboard() {
-  return <div>Dashboard em construção</div>;
+  const hj = new Date().toDateString();
+  const vendasHoje = vendas.filter((v) => new Date(v.data).toDateString() === hj);
+  const totalHoje = vendasHoje.reduce((s, v) => s + Number(v.total || 0), 0);
+  const ticket = vendasHoje.length ? totalHoje / vendasHoje.length : 0;
+  const criticos = produtos.filter((p) => Number(p.minimo) > 0 && Number(p.estoque) <= Number(p.minimo)).length;
+  const venc = produtos.filter((p) => {
+    if (!p.validade) return false;
+    const diff = (new Date(p.validade).getTime() - new Date().getTime()) / 86400000;
+    return diff >= 0 && diff <= 30;
+  }).length;
+  const fiadoTotal = fiados.reduce((s, f) => s + (f.pago ? 0 : Number(f.valor || 0)), 0);
+
+  const labels = { dinheiro: 'Dinheiro', pix: 'PIX', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' };
+  const ult = vendas.slice().sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()).slice(0, 5);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">Dashboard</h2>
+        <p className="text-sm text-gray-500">Visão geral: <span className="font-bold text-green-600">{loja.nome || 'Loja'}</span></p>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-green-500">
+          <div className="text-xs font-semibold text-gray-500 uppercase">Vendas Hoje</div>
+          <div className="text-2xl font-bold text-green-600">{fmtMoney(totalHoje)}</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-blue-500">
+          <div className="text-xs font-semibold text-gray-500 uppercase">Nº Vendas Hoje</div>
+          <div className="text-2xl font-bold text-blue-600">{vendasHoje.length}</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-purple-500">
+          <div className="text-xs font-semibold text-gray-500 uppercase">Ticket Médio</div>
+          <div className="text-2xl font-bold text-purple-600">{fmtMoney(ticket)}</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-red-500">
+          <div className="text-xs font-semibold text-gray-500 uppercase">Estoque Crítico</div>
+          <div className="text-2xl font-bold text-red-600">{criticos}</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-amber-500">
+          <div className="text-xs font-semibold text-gray-500 uppercase">Vencendo (30d)</div>
+          <div className="text-2xl font-bold text-amber-600">{venc}</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-amber-500">
+          <div className="text-xs font-semibold text-gray-500 uppercase">Fiado Pendente</div>
+          <div className="text-2xl font-bold text-amber-600">{fmtMoney(fiadoTotal)}</div>
+        </div>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <h3 className="text-sm font-bold text-[#0b132b] p-4 border-b border-gray-200">Últimas Vendas</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Venda</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Cliente</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Total</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Pagamento</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Data</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ult.length ? ult.map((v) => (
+                <tr key={v.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <td className="px-4 py-2 font-bold">{esc(v.numero)}</td>
+                  <td className="px-4 py-2">{esc(v.clienteNome)}</td>
+                  <td className="px-4 py-2">{fmtMoney(v.total)}</td>
+                  <td className="px-4 py-2">{esc(labels[v.formaPagamento as keyof typeof labels] || v.formaPagamento)}</td>
+                  <td className="px-4 py-2 text-gray-500">{fmtDataHora(v.data)}</td>
+                </tr>
+              )) : (
+                <tr><td colSpan="5" className="px-4 py-4 text-center text-gray-400">Nenhuma venda ainda</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ PDV ============
 function PDV() {
-  return <div>PDV em construção</div>;
+  const lista = !pdvBusca ? produtos : produtos.filter((p) =>
+    (p.nome || '').toLowerCase().includes(pdvBusca.toLowerCase()) ||
+    (p.codigo || '').toLowerCase().includes(pdvBusca.toLowerCase()) ||
+    (p.barras || '').toLowerCase().includes(pdvBusca.toLowerCase())
+  );
+
+  const addCarrinho = (id: number, tipo: 'embalagem' | 'unidade' | undefined = undefined) => {
+    const p = produtos.find((x) => x.id === id);
+    if (!p) return;
+    let tipoItem: VendaItem['tipoItem'], preco: number, baixaPorItem: number, unidadeLabel: string, unidadeProduto: string;
+    if (isEmbalagem(p)) {
+      if (tipo === 'unidade') {
+        tipoItem = 'unidade'; preco = Number(p.precoUn) || (Number(p.preco) / Number(p.conteudo || 1));
+        baixaPorItem = 1; unidadeLabel = 'un';
+      } else {
+        tipoItem = 'embalagem'; preco = Number(p.preco); baixaPorItem = Number(p.conteudo || 1); unidadeLabel = p.unidade;
+      }
+      unidadeProduto = p.unidade;
+    } else {
+      tipoItem = 'normal'; preco = Number(p.preco); baixaPorItem = 1; unidadeLabel = p.unidade || 'un'; unidadeProduto = p.unidade || 'un';
+    }
+    const estoqueDisp = Number(p.estoque) || 0;
+    const item = carrinho.find((x) => x.produtoId === id && x.tipoItem === tipoItem);
+    if (item) {
+      const novaQtd = r3(item.qtd + 1);
+      if (r3(novaQtd * item.baixaPorItem) > estoqueDisp) { toast('Estoque insuficiente', 'erro'); return; }
+      setCarrinho(carrinho.map((x) => x.produtoId === id && x.tipoItem === tipoItem ? { ...x, qtd: novaQtd } : x));
+    } else {
+      if (baixaPorItem > estoqueDisp) { toast('Estoque insuficiente', 'erro'); return; }
+      setCarrinho([...carrinho, {
+        produtoId: id, nome: p.nome, preco, qtd: 1, tipoItem, unidadeLabel, baixaPorItem, unidadeProduto, conteudo: p.conteudo || null,
+      }]);
+    }
+  };
+
+  const alterarQtd = (idx: number, delta: number) => {
+    const it = carrinho[idx]; if (!it) return;
+    const prod = produtos.find((x) => x.id === it.produtoId);
+    const step = (it.tipoItem === 'normal' && it.unidadeProduto === 'kg') ? 0.1 : 1;
+    const nova = r3(it.qtd + (delta > 0 ? step : -step));
+    if (nova <= 0) { setCarrinho(carrinho.filter((_, i) => i !== idx)); }
+    else {
+      if (prod && r3(nova * it.baixaPorItem) > Number(prod.estoque)) { toast('Estoque insuficiente', 'erro'); return; }
+      setCarrinho(carrinho.map((x, i) => i === idx ? { ...x, qtd: nova } : x));
+    }
+  };
+
+  const removerCart = (idx: number) => {
+    setCarrinho(carrinho.filter((_, i) => i !== idx));
+  };
+
+  const subtotal = carrinho.reduce((s, it) => s + it.qtd * it.preco, 0);
+  const desconto = parseFloat(pdvDesconto) || 0;
+  const total = Math.max(0, subtotal - desconto);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">🛒 PDV</h2>
+        <p className="text-sm text-gray-500">Bipe o código de barras ou clique no produto</p>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8">
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="mb-4">
+              <input
+                type="text"
+                id="pdv-busca"
+                placeholder="🔍 Nome, código ou código de barras (Enter adiciona)..."
+                value={pdvBusca}
+                onChange={(e) => setPdvBusca(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const v = pdvBusca.trim();
+                    if (!v) return;
+                    const p = produtos.find((x) => (x.barras && x.barras === v) || (x.codigo && x.codigo === v));
+                    if (p) { addCarrinho(p.id); setPdvBusca(''); return; }
+                    const porNome = produtos.filter((x) => x.nome.toLowerCase().includes(v.toLowerCase()));
+                    if (porNome.length === 1) { addCarrinho(porNome[0].id); setPdvBusca(''); }
+                  }
+                }}
+                className="w-full px-4 py-2 border-2 border-green-500 rounded-lg bg-green-50 text-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3" id="pdv-grid">
+              {!lista.length ? (
+                <div className="col-span-full text-center py-10 text-gray-400">
+                  {produtos.length ? 'Nenhum resultado' : 'Cadastre produtos em Produtos'}
+                </div>
+              ) : (
+                lista.slice(0, 100).map((p) => {
+                  const out = Number(p.estoque) <= 0;
+                  if (isEmbalagem(p)) {
+                    const emb = estoqueEmbalagens(p);
+                    const resto = estoqueRestoUn(p);
+                    const lblEmb = p.unidade === 'fardo' ? 'Fardo' : 'Caixa';
+                    const precoUn = Number(p.precoUn) || (Number(p.preco) / Number(p.conteudo || 1));
+                    return (
+                      <div key={p.id} className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                        <div className="text-xs font-bold text-green-600 uppercase mb-1">{esc(p.categoria || '—')}</div>
+                        <div className="font-bold text-[#0b132b] mb-1">{esc(p.nome)}</div>
+                        <div className="text-xs text-gray-500 mb-2">Estoque: {emb} {lblEmb.toLowerCase()}{emb === 1 ? '' : 's'}{resto > 0 ? ' + ' + resto + ' un' : ''}</div>
+                        <div className="flex flex-col gap-2">
+                          <button
+                            onClick={() => addCarrinho(p.id, 'embalagem')}
+                            disabled={emb < 1}
+                            className="w-full py-2 bg-green-600 text-white text-xs font-bold rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
+                          >
+                            <span>📦 {lblEmb} ({p.conteudo} un)</span><span>{fmtMoney(p.preco)}</span>
+                          </button>
+                          <button
+                            onClick={() => addCarrinho(p.id, 'unidade')}
+                            disabled={resto < 1 && emb < 1}
+                            className="w-full py-2 bg-green-100 text-green-700 text-xs font-bold rounded hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
+                          >
+                            <span>🔹 1 unidade</span><span>{fmtMoney(precoUn)}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }) : (
+                    <button
+                      key={p.id}
+                      onClick={() => addCarrinho(p.id)}
+                      disabled={out}
+                      className={`bg-white border rounded-lg p-3 text-left hover:border-green-500 hover:bg-green-50 transition ${out ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                    >
+                      <div className="text-xs font-bold text-green-600 uppercase mb-1">{esc(p.categoria || '—')}</div>
+                      <div className="font-bold text-[#0b132b] mb-1">{esc(p.nome)}</div>
+                      <div className="font-bold text-green-600">{fmtMoney(p.preco)} <span className="text-xs text-gray-400 font-normal">/{unLabel(p.unidade, 1)}</span></div>
+                      <div className="text-xs text-gray-500 mt-1">{out ? 'Sem estoque' : fmtQty(p.estoque, p.unidade)}</div>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="lg:col-span-4">
+          <div className="bg-white rounded-lg border border-gray-200 p-4 sticky top-4">
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-bold text-[#0b132b]">🛍️ Carrinho</span>
+              <span className="bg-green-600 text-white text-xs px-2 py-1 rounded-full">{carrinho.length}</span>
+            </div>
+            <select id="pdv-cliente" value={pdvCliente} onChange={(e) => setPdvCliente(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded mb-2 text-sm">
+              <option value="">Consumidor Final</option>
+              {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+            <div id="pdv-cart-list">
+              {!carrinho.length ? (
+                <div className="text-center py-4 text-gray-400 text-sm italic">Carrinho vazio</div>
+              ) : (
+                carrinho.map((it, i) => {
+                  const step = (it.tipoItem === 'normal' && it.unidadeProduto === 'kg') ? 0.1 : 1;
+                  let qtdLabel: string, subLabel: string = '';
+                  if (it.tipoItem === 'embalagem') {
+                    qtdLabel = it.qtd + ' ' + (it.qtd === 1 ? it.unidadeLabel : it.unidadeLabel + 's');
+                    subLabel = '(' + r3(it.qtd * Number(it.conteudo || 1)) + ' un)';
+                  } else if (it.tipoItem === 'unidade') {
+                    qtdLabel = it.qtd + ' un';
+                  } else {
+                    qtdLabel = fmtQty(it.qtd, it.unidadeProduto);
+                  }
+                  return (
+                    <div key={i} className="flex justify-between items-start mb-3 pb-3 border-b border-gray-100">
+                      <div>
+                        <div className="font-bold text-[#0b132b] text-sm">{esc(it.nome)}</div>
+                        <div className="text-xs text-gray-500">{qtdLabel}{subLabel ? ' ' + subLabel : ''} × {fmtMoney(it.preco)}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <button className="w-6 h-6 border rounded text-xs font-bold" onClick={() => alterarQtd(i, -step)}>−</button>
+                          <input className="w-12 h-6 text-center border rounded text-xs" type="number" step={String(step)} value={it.qtd} onChange={(e) => {
+                            const n = parseFloat(String(e.target.value).replace(',', '.')) || 0;
+                            if (n <= 0) { setCarrinho(carrinho.filter((_, ii) => ii !== i)); }
+                            else {
+                              const prod = produtos.find((p) => p.id === it.produtoId);
+                              if (prod && r3(n * it.baixaPorItem) > Number(prod.estoque)) {
+                                toast('Estoque insuficiente', 'erro');
+                              } else {
+                                setCarrinho(carrinho.map((x, ii) => ii === i ? { ...x, qtd: r3(n) } : x));
+                              }
+                            }
+                          }} />
+                          <button className="w-6 h-6 border rounded text-xs font-bold" onClick={() => alterarQtd(i, step)}>+</button>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-[#0b132b]">{fmtMoney(it.qtd * it.preco)}</div>
+                        <button className="text-red-500 hover:text-red-700" onClick={() => removerCart(i)}>🗑️</button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            {carrinho.length && (
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <div className="flex justify-between text-sm mb-1"><span>Subtotal</span><span>{fmtMoney(subtotal)}</span></div>
+                <div className="flex gap-2">
+                  <label className="text-xs text-gray-500">Desconto R$</label>
+                  <input type="number" id="pdv-desconto" min="0" step="0.01" value={pdvDesconto} onChange={(e) => setPdvDesconto(e.target.value)} className="w-20 px-1 py-1 border border-gray-300 rounded text-sm" />
+                </div>
+                <div className="flex justify-between font-bold text-lg mt-1"><span>TOTAL</span><span>{fmtMoney(total)}</span></div>
+              </div>
+            )}
+            <div className="flex flex-col gap-2 mt-4">
+              <button className="bg-green-600 text-white py-2 rounded font-bold hover:bg-green-700" onClick={() => {
+                if (!carrinho.length) { toast('Carrinho vazio', 'erro'); return; }
+                if (!caixa.aberto) { toast('Abra o caixa antes de vender', 'erro'); return; }
+                if (total <= 0) { toast('Total inválido', 'erro'); return; }
+                abrirModal('modal-pag-pdv');
+              }}>💳 Finalizar Venda</button>
+              <button className="bg-red-600 text-white py-2 rounded font-bold hover:bg-red-700" onClick={() => {
+                if (!carrinho.length) return;
+                setCarrinho([]);
+              }}>🗑️ Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ CAIXA ============
 function Caixa() {
-  return <div>Caixa em construção</div>;
+  const saldo = caixa.movimentos.reduce((s, m) => {
+    if (m.tipo === 'sangria') return s - Number(m.valor || 0);
+    return s + Number(m.valor || 0);
+  }, Number(caixa.valorInicial || 0));
+
+  const abrirSangria = () => { setMovCxTipo('sangria'); setMovCxValor(''); setMovCxObs(''); abrirModal('modal-mov-caixa'); };
+  const abrirSuprimento = () => { setMovCxTipo('suprimento'); setMovCxValor(''); setMovCxObs(''); abrirModal('modal-mov-caixa'); };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">💰 Caixa</h2>
+        <p className="text-sm text-gray-500">Abertura, sangria, suprimento e fechamento</p>
+      </div>
+      <div id="caixa-banner-container">
+        {!caixa.aberto ? (
+          <div className="bg-gray-400 p-4 rounded-lg border-t-4 border-gray-500 flex justify-between items-center">
+            <div>
+              <h3 className="font-bold text-gray-800">🔒 Caixa Fechado</h3>
+              <p className="text-sm text-gray-600">Abra para começar a vender</p>
+            </div>
+            <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700" onClick={abrirModal.bind(null, 'modal-abrir-caixa')}>🔓 Abrir Caixa</button>
+          </div>
+        ) : (
+          <div className="bg-green-500 p-4 rounded-lg border-t-4 border-green-600 flex justify-between items-center">
+            <div>
+              <h3 className="font-bold text-white">🔓 Caixa Aberto</h3>
+              <p className="text-sm text-green-100">Desde {fmtDataHora(caixa.abertura)}</p>
+            </div>
+            <div>
+              <div className="text-xs text-green-200 uppercase">Saldo Atual</div>
+              <div className="text-2xl font-bold text-white">{fmtMoney(saldo)}</div>
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+          <h3 className="text-sm font-bold text-[#0b132b]">Movimentações</h3>
+          <div className="flex gap-2">
+            <button className="bg-amber-500 text-white px-3 py-1 rounded text-sm font-bold hover:bg-amber-600" onClick={abrirSangria}>💸 Sangria</button>
+            <button className="bg-green-500 text-white px-3 py-1 rounded text-sm font-bold hover:bg-green-600" onClick={abrirSuprimento}>💵 Suprimento</button>
+            {caixa.aberto && (
+              <button className="bg-red-500 text-white px-3 py-1 rounded text-sm font-bold hover:bg-red-600" onClick={abrirModal.bind(null, 'modal-fechar-caixa')}>🔒 Fechar</button>
+            )}
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Data</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Tipo</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Descrição</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {caixa.movimentos.slice().reverse().map((m) => (
+                <tr key={m.id} className="border-b border-gray-100">
+                  <td className="px-4 py-2">{fmtDataHora(m.data)}</td>
+                  <td className="px-4 py-2">{m.tipo === 'venda' ? '💳 Venda' : m.tipo === 'sangria' ? '💸 Sangria' : m.tipo === 'suprimento' ? '💵 Suprimento' : '🏪 Recebimento'}</td>
+                  <td className="px-4 py-2">{esc(m.descricao || '')}{m.forma ? ' (' + esc(m.forma) + ')' : ''}</td>
+                  <td className={`px-4 py-2 font-bold ${m.tipo === 'sangria' ? 'text-red-600' : 'text-green-600'}`}>
+                    {(m.tipo === 'sangria' ? '-' : '+') + fmtMoney(m.valor)}
+                  </td>
+                </tr>
+              ))}
+              {!caixa.movimentos.length && (
+                <tr><td colSpan="4" className="px-4 py-4 text-center text-gray-400">Nenhuma movimentação</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ PRODUTOS ============
 function Produtos() {
-  return <div>Produtos em construção</div>;
+  const b = buscaProdutos.toLowerCase().trim();
+  const lista = !b ? produtos : produtos.filter((p) =>
+    (p.nome || '').toLowerCase().includes(b) ||
+    (p.codigo || '').toLowerCase().includes(b) ||
+    (p.barras || '').toLowerCase().includes(b) ||
+    (p.categoria || '').toLowerCase().includes(b)
+  );
+
+  const editarProduto = (id: number) => {
+    const p = produtos.find((x) => x.id === id);
+    if (!p) return;
+    setProdutoEditando(id);
+    setDadosProdutoTemporarios(false);
+    setProdCodigo(p.codigo || '');
+    setProdBarras(p.barras || '');
+    setProdNome(p.nome);
+    setProdCategoria(p.categoria);
+    setProdUnidade(p.unidade as any);
+    setProdConteudo(String(p.conteudo || ''));
+    setProdCusto(String(p.custo || 0));
+    setProdPreco(String(p.preco));
+    setProdPrecoUn(String(p.precoUn || ''));
+    setProdEstoque(String(p.estoque));
+    setProdMinimo(String(p.minimo || 0));
+    setProdValidade(p.validade || '');
+    setProdFornecedor(String(p.fornecedorId || ''));
+    abrirModal('modal-produto');
+  };
+
+  const excluirProduto = (id: number) => {
+    if (!confirm('Excluir produto?')) return;
+    setProdutos(produtos.filter((p) => p.id !== id));
+    salvar();
+    toast('🗑️ Produto excluído');
+  };
+
+  const abrirNovoProduto = () => {
+    setProdutoEditando(null);
+    setDadosProdutoTemporarios(false);
+    setProdCodigo(''); setProdBarras(''); setProdNome(''); setProdCategoria(categorias[0] || '');
+    setProdUnidade('un'); setProdConteudo(''); setProdCusto('0'); setProdPreco('0'); setProdPrecoUn('');
+    setProdEstoque('0'); setProdMinimo('0'); setProdValidade(''); setProdFornecedor('');
+    abrirModal('modal-produto');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold text-[#0b132b]">📦 Produtos</h2>
+          <p className="text-sm text-gray-500">Gestão do estoque</p>
+        </div>
+        <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 flex items-center gap-1" onClick={abrirNovoProduto}>
+          <Plus size={18} /> ➕ Novo Produto
+        </button>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <input
+            type="text"
+            placeholder="Buscar..."
+            value={buscaProdutos}
+            onChange={(e) => setBuscaProdutos(e.target.value)}
+            className="w-full max-w-md px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Cód</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Nome</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Categoria</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Estoque</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Preço</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Validade</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.length ? lista.map((p) => {
+                const crit = Number(p.minimo) > 0 && Number(p.estoque) <= Number(p.minimo);
+                const estTxt = descEstoque(p);
+                let precoLabel: string;
+                if (isEmbalagem(p)) {
+                  const precoUn = Number(p.precoUn) || (Number(p.preco) / Number(p.conteudo || 1));
+                  precoLabel = fmtMoney(p.preco) + ' /' + p.unidade + ' (' + fmtMoney(precoUn) + '/un)';
+                } else {
+                  precoLabel = fmtMoney(p.preco) + (p.unidade !== 'un' && p.unidade !== 'kg' ? ' /' + unLabel(p.unidade, 1) : '');
+                }
+                return (
+                  <tr key={p.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="px-4 py-2">{esc(p.codigo || '—')}</td>
+                    <td className="px-4 py-2 font-bold">{esc(p.nome)}</td>
+                    <td className="px-4 py-2">{esc(p.categoria || '')}</td>
+                    <td className="px-4 py-2">
+                      {crit ? (
+                        <span className="bg-red-100 text-red-700 text-xs px-2 py-1 rounded font-bold">{estTxt}</span>
+                      ) : (
+                        <span className="text-gray-700">{estTxt}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">{precoLabel}</td>
+                    <td className="px-4 py-2 text-gray-500">{fmtData(p.validade)}</td>
+                    <td className="px-4 py-2">
+                      <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => editarProduto(p.id)}>✏️</button>
+                      <button className="text-red-600 hover:text-red-800" onClick={() => excluirProduto(p.id)}>🗑️</button>
+                    </td>
+                  </tr>
+                );
+              }) : (
+                <tr><td colSpan="7" className="px-4 py-4 text-center text-gray-400">{produtos.length ? 'Nenhum produto encontrado para a busca' : 'Nenhum produto cadastrado'}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ CLIENTES ============
 function Clientes() {
-  return <div>Clientes em construção</div>;
+  const b = buscaClientes.toLowerCase().trim();
+  const lista = !b ? clientes : clientes.filter((c) =>
+    (c.nome || '').toLowerCase().includes(b) ||
+    (c.doc || '').toLowerCase().includes(b) ||
+    (c.telefone || '').toLowerCase().includes(b)
+  );
+
+  const abrirNovoCliente = () => {
+    setClienteEditando(null);
+    setCliNome(''); setCliDoc(''); setCliTelefone(''); setCliEmail(''); setCliLimite('0'); setCliEndereco('');
+    abrirModal('modal-cliente');
+  };
+
+  const editarCliente = (id: number) => {
+    const c = clientes.find((x) => x.id === id);
+    if (!c) return;
+    setClienteEditando(id);
+    setCliNome(c.nome); setCliDoc(c.doc || ''); setCliTelefone(c.telefone || '');
+    setCliEmail(c.email || ''); setCliLimite(String(c.limite || 0)); setCliEndereco(c.endereco || '');
+    abrirModal('modal-cliente');
+  };
+
+  const excluirCliente = (id: number) => {
+    const temFiado = fiados.some((f) => f.clienteId === id && !f.pago);
+    if (temFiado) { alert('Cliente tem fiado em aberto. Quite primeiro.'); return; }
+    if (!confirm('Excluir cliente?')) return;
+    setClientes(clientes.filter((c) => c.id !== id));
+    salvar();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold text-[#0b132b]">👥 Clientes</h2>
+          <p className="text-sm text-gray-500">Cadastro de clientes</p>
+        </div>
+        <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 flex items-center gap-1" onClick={abrirNovoCliente}>
+          <Plus size={18} /> ➕ Novo Cliente
+        </button>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <input
+            type="text"
+            placeholder="Buscar..."
+            value={buscaClientes}
+            onChange={(e) => setBuscaClientes(e.target.value)}
+            className="w-full max-w-md px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Nome</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">CPF/CNPJ</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Telefone</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Limite Fiado</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Saldo Devedor</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.length ? lista.map((c) => {
+                const saldo = fiados.filter((f) => f.clienteId === c.id && !f.pago).reduce((s, f) => s + Number(f.valor || 0), 0);
+                return (
+                  <tr key={c.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="px-4 py-2 font-bold">{esc(c.nome)}</td>
+                    <td className="px-4 py-2">{esc(c.doc || '—')}</td>
+                    <td className="px-4 py-2">{esc(c.telefone || '—')}</td>
+                    <td className="px-4 py-2">{fmtMoney(c.limite || 0)}</td>
+                    <td className="px-4 py-2">{saldo > 0 ? <span className="text-red-600 font-bold">{fmtMoney(saldo)}</span> : <span className="text-gray-400">—</span>}</td>
+                    <td className="px-4 py-2">
+                      <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => editarCliente(c.id)}>✏️</button>
+                      <button className="text-red-600 hover:text-red-800" onClick={() => excluirCliente(c.id)}>🗑️</button>
+                    </td>
+                  </tr>
+                );
+              }) : (
+                <tr><td colSpan="6" className="px-4 py-4 text-center text-gray-400">Nenhum cliente</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ FORNECEDORES ============
 function Fornecedores() {
-  return <div>Fornecedores em construção</div>;
+  const b = buscaForn.toLowerCase().trim();
+  const lista = !b ? fornecedores : fornecedores.filter((f) =>
+    (f.nome || '').toLowerCase().includes(b) ||
+    (f.doc || '').toLowerCase().includes(b)
+  );
+
+  const abrirNovoFornecedor = () => {
+    setFornEditando(null);
+    setFornNome(''); setFornDoc(''); setFornTelefone(''); setFornEmail(''); setFornEndereco('');
+    abrirModal('modal-fornecedor');
+  };
+
+  const editarFornecedor = (id: number) => {
+    const f = fornecedores.find((x) => x.id === id);
+    if (!f) return;
+    setFornEditando(id);
+    setFornNome(f.nome); setFornDoc(f.doc || ''); setFornTelefone(f.telefone || '');
+    setFornEmail(f.email || ''); setFornEndereco(f.endereco || '');
+    abrirModal('modal-fornecedor');
+  };
+
+  const excluirFornecedor = (id: number) => {
+    if (!confirm('Excluir fornecedor?')) return;
+    setFornecedores(fornecedores.filter((f) => f.id !== id));
+    salvar();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold text-[#0b132b]">🏢 Fornecedores</h2>
+          <p className="text-sm text-gray-500">Cadastro de fornecedores</p>
+        </div>
+        <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 flex items-center gap-1" onClick={abrirNovoFornecedor}>
+          <Plus size={18} /> ➕ Novo Fornecedor
+        </button>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <input
+            type="text"
+            placeholder="Buscar..."
+            value={buscaForn}
+            onChange={(e) => setBuscaForn(e.target.value)}
+            className="w-full max-w-md px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500"
+          />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Nome</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">CNPJ/CPF</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Telefone</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.length ? lista.map((f) => (
+                <tr key={f.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <td className="px-4 py-2 font-bold">{esc(f.nome)}</td>
+                  <td className="px-4 py-2">{esc(f.doc || '—')}</td>
+                  <td className="px-4 py-2">{esc(f.telefone || '—')}</td>
+                  <td className="px-4 py-2">
+                    <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => editarFornecedor(f.id)}>✏️</button>
+                    <button className="text-red-600 hover:text-red-800" onClick={() => excluirFornecedor(f.id)}>🗑️</button>
+                  </td>
+                </tr>
+              )) : (
+                <tr><td colSpan="4" className="px-4 py-4 text-center text-gray-400">Nenhum fornecedor</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ FINANCEIRO ============
 function Financeiro() {
-  return <div>Financeiro em construção</div>;
+  const pagarConta = (id: number) => {
+    const c = contasPagar.find((x) => x.id === id);
+    if (!c || !confirm('Marcar como paga?')) return;
+    setContasPagar(contasPagar.map((x) => x.id === id ? { ...x, pago: true, dataPago: new Date().toISOString() } : x));
+    salvar();
+    toast('✅ Conta paga');
+  };
+
+  const receberConta = (id: number) => {
+    const c = contasReceber.find((x) => x.id === id);
+    if (!c || !confirm('Marcar como recebida?')) return;
+    setContasReceber(contasReceber.map((x) => x.id === id ? { ...x, pago: true, dataRecebimento: new Date().toISOString() } : x));
+    salvar();
+    toast('✅ Conta recebida');
+  };
+
+  const excluirConta = (id: number, tipo: 'pagar' | 'receber') => {
+    if (!confirm('Excluir conta?')) return;
+    if (tipo === 'pagar') setContasPagar(contasPagar.filter((c) => c.id !== id));
+    else setContasReceber(contasReceber.filter((c) => c.id !== id));
+    salvar();
+  };
+
+  const abrirConta = (tipo: 'pagar' | 'receber') => {
+    setContaTipo(tipo);
+    setContaDesc(''); setContaValor(''); setContaVenc(''); setContaPessoa('');
+    abrirModal('modal-conta');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">💵 Financeiro</h2>
+        <p className="text-sm text-gray-500">Contas a pagar, receber e fiado</p>
+      </div>
+      <div className="flex gap-2">
+        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">📌 A Pagar</button>
+        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">📥 A Receber</button>
+        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">🏪 Fiado</button>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+          <h3 className="text-sm font-bold text-[#0b132b]">Contas a Pagar</h3>
+          <button className="bg-green-600 text-white px-3 py-1 rounded text-sm font-bold hover:bg-green-700" onClick={() => abrirConta('pagar')}>➕ Nova</button>
+        </div>
+        <div id="cp-list">
+          {contasPagar.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50">
+                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Descrição</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Fornecedor</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Vencimento</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Valor</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Status</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {contasPagar.slice().sort((a, b) => new Date(a.venc).getTime() - new Date(b.venc).getTime()).map((c) => {
+                    const venc = new Date(c.venc) < new Date() && !c.pago;
+                    const pill = c.pago ? 'Pago' : (venc ? 'Vencida' : 'Pendente');
+                    const pillClass = c.pago ? 'bg-green-100 text-green-700' : (venc ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700');
+                    const forn = c.fornecedorId ? (fornecedores.find((f) => f.id === c.fornecedorId)?.nome || '—') : '—';
+                    return (
+                      <tr key={c.id} className="border-b border-gray-100">
+                        <td className="px-4 py-2">{esc(c.desc)}</td>
+                        <td className="px-4 py-2">{esc(forn)}</td>
+                        <td className="px-4 py-2">{fmtData(c.venc)}</td>
+                        <td className="px-4 py-2">{fmtMoney(c.valor)}</td>
+                        <td className="px-4 py-2"><span className={`text-xs px-2 py-1 rounded font-bold ${pillClass}`}>{pill}</span></td>
+                        <td className="px-4 py-2">
+                          {!c.pago && <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => pagarConta(c.id)}>✅</button>}
+                          <button className="text-red-600 hover:text-red-800" onClick={() => excluirConta(c.id, 'pagar')}>🗑️</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="px-4 py-4 text-center text-gray-400">Nenhuma conta</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ RELATÓRIOS ============
 function Relatorios() {
-  return <div>Relatórios em construção</div>;
+  if (!relDe) setRelDe(new Date(new Date().setDate(1)).toISOString().slice(0, 10));
+  if (!relAte) setRelAte(hoje());
+
+  const de = new Date(relDe + 'T00:00:00');
+  const ate = new Date(relAte + 'T23:59:59');
+  const vs = vendas.filter((v) => {
+    const d = new Date(v.data);
+    return d >= de && d <= ate;
+  });
+  const total = vs.reduce((s, v) => s + Number(v.total || 0), 0);
+  const porForma: Record<string, number> = {};
+  vs.forEach((v) => { porForma[v.formaPagamento] = (porForma[v.formaPagamento] || 0) + Number(v.total || 0); });
+  const porCat: Record<string, number> = {};
+  vs.forEach((v) => {
+    v.itens.forEach((it) => {
+      const p = produtos.find((x) => x.id === it.produtoId);
+      const cat = p ? p.categoria : 'Outros';
+      porCat[cat] = (porCat[cat] || 0) + (it.qtd * it.preco);
+    });
+  });
+  const topProd: Record<string, number> = {};
+  vs.forEach((v) => {
+    v.itens.forEach((it) => { topProd[it.nome] = (topProd[it.nome] || 0) + it.qtd; });
+  });
+  const top = Object.keys(topProd).sort((a, b) => topProd[b] - topProd[a]).slice(0, 10);
+  const labels = { dinheiro: 'Dinheiro', pix: 'PIX', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">📈 Relatórios</h2>
+        <p className="text-sm text-gray-500">Vendas e estoque</p>
+      </div>
+      <div className="flex gap-2">
+        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">💰 Vendas</button>
+        <button className="px-4 py-2 border border-gray-300 rounded text-sm font-medium hover:bg-gray-50">📦 Estoque</button>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div className="p-3 border border-gray-200 rounded">
+            <label className="block text-xs font-semibold text-gray-500 mb-1">De</label>
+            <input type="date" id="rel-de" value={relDe} onChange={(e) => setRelDe(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+          </div>
+          <div className="p-3 border border-gray-200 rounded">
+            <label className="block text-xs font-semibold text-gray-500 mb-1">Até</label>
+            <input type="date" id="rel-ate" value={relAte} onChange={(e) => setRelAte(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="rel-cards">
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h4 className="text-xs font-bold text-[#0b132b] mb-2 border-b border-gray-200 pb-1">💰 Resumo</h4>
+            <div className="text-sm"><span className="text-gray-500">Total em Vendas</span>: <strong className="block">{fmtMoney(total)}</strong></div>
+            <div className="text-sm"><span className="text-gray-500">Nº de Vendas</span>: <strong className="block">{vs.length}</strong></div>
+            <div className="text-sm"><span className="text-gray-500">Ticket Médio</span>: <strong className="block">{fmtMoney(vs.length ? total / vs.length : 0)}</strong></div>
+          </div>
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h4 className="text-xs font-bold text-[#0b132b] mb-2 border-b border-gray-200 pb-1">💳 Por Forma de Pagamento</h4>
+            {Object.keys(porForma).length ? Object.keys(porForma).map((f) => (
+              <div key={f} className="text-sm flex justify-between"><span>{esc(labels[f as keyof typeof labels] || f)}</span><strong>{fmtMoney(porForma[f])}</strong></div>
+            )) : <p className="text-sm text-gray-400">—</p>}
+          </div>
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h4 className="text-xs font-bold text-[#0b132b] mb-2 border-b border-gray-200 pb-1">🏷️ Por Categoria</h4>
+            {Object.keys(porCat).length ? Object.keys(porCat).sort((a, b) => porCat[b] - porCat[a]).map((c) => (
+              <div key={c} className="text-sm flex justify-between"><span>{esc(c)}</span><strong>{fmtMoney(porCat[c])}</strong></div>
+            )) : <p className="text-sm text-gray-400">—</p>}
+          </div>
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h4 className="text-xs font-bold text-[#0b132b] mb-2 border-b border-gray-200 pb-1">🔥 Top Produtos</h4>
+            {top.length ? top.map((n) => (
+              <div key={n} className="text-sm flex justify-between"><span>{esc(n)}</span><strong>{r3(topProd[n])}</strong></div>
+            )) : <p className="text-sm text-gray-400">—</p>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ LOJA CONFIG ============
 function LojaConfigPage() {
-  return <div>Config. da Loja em construção</div>;
+  const carregarLoja = () => {
+    setLojaNome(loja.nome || '');
+    setLojaCnpj(loja.cnpj || '');
+    setLojaTelefone(loja.telefone || '');
+    setLojaEmail(loja.email || '');
+    setLojaEndereco(loja.endereco || '');
+  };
+
+  const salvarLoja = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoja({ ...loja, nome: lojaNome, cnpj: lojaCnpj, telefone: lojaTelefone, email: lojaEmail, endereco: lojaEndereco });
+    salvar();
+    toast('✅ Loja atualizada');
+  };
+
+  const carregarLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 500000) { alert('Máx 500KB'); e.target.value = ''; return; }
+    const r = new FileReader();
+    r.onload = (ev) => {
+      setLoja({ ...loja, logo: ev.target.result as string });
+      salvar();
+      toast('✅ Logo atualizado');
+    };
+    r.readAsDataURL(f);
+  };
+
+  const removerLogo = () => {
+    setLoja({ ...loja, logo: '' });
+    salvar();
+    toast('🗑️ Logo removido');
+  };
+
+  const exportarBackup = () => {
+    const caixaInfo = caixa.aberto
+      ? 'CAIXA ABERTO desde ' + fmtDataHora(caixa.abertura) + ' com ' + caixa.movimentos.length + ' movimentos'
+      : 'Caixa fechado, ' + caixa.fechamentos.length + ' fechamentos no histórico';
+    const msg = 'Vou gerar o backup com TODOS os dados desta loja:\n\n' +
+      '• ' + produtos.length + ' produtos\n' +
+      '• ' + clientes.length + ' clientes\n' +
+      '• ' + fornecedores.length + ' fornecedores\n' +
+      '• ' + vendas.length + ' vendas\n' +
+      '• ' + fiados.length + ' fiados\n' +
+      '• ' + contasPagar.length + ' contas a pagar\n' +
+      '• ' + contasReceber.length + ' contas a receber\n' +
+      '• ' + categorias.length + ' categorias\n' +
+      '• Caixa: ' + caixaInfo + '\n\nContinuar?';
+    if (!confirm(msg)) return;
+    try {
+      const backup = {
+        _app: 'CONVENIENCIA', _versao: 6, _data: new Date().toISOString(),
+        categorias, produtos, clientes, fornecedores, vendas,
+        contasPagar, contasReceber, fiados, loja, caixa,
+      };
+      const json = JSON.stringify(backup, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const dataNome = new Date().toISOString().slice(0, 10) + '-' + new Date().toTimeString().slice(0, 5).replace(':', 'h');
+      a.download = 'backup-' + lojaAtualId + '-' + dataNome + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      toast('✅ Backup gerado! Guarde o arquivo em local seguro.');
+    } catch (err: any) {
+      alert('❌ Erro ao gerar backup: ' + err.message);
+    }
+  };
+
+  const importarBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const msg = '⚠️ ATENÇÃO!\n\nRestaurar backup vai SUBSTITUIR TODOS os dados atuais DESTA LOJA:\n' +
+      '• Produtos, clientes, fornecedores\n' +
+      '• Vendas e fiados\n' +
+      '• Contas a pagar e receber\n' +
+      '• Caixa (aberto ou fechado)\n\nTem certeza que deseja continuar?';
+    if (!confirm(msg)) { e.target.value = ''; return; }
+    const r = new FileReader();
+    r.onload = (ev) => {
+      try {
+        const b = JSON.parse(ev.target.result as string);
+        if (b._app !== 'CONVENIENCIA') { alert('Arquivo não é um backup válido do sistema.'); e.target.value = ''; return; }
+        setCategorias(Array.isArray(b.categorias) && b.categorias.length ? b.categorias : categorias);
+        setProdutos(Array.isArray(b.produtos) ? b.produtos : []);
+        setClientes(Array.isArray(b.clientes) ? b.clientes : []);
+        setFornecedores(Array.isArray(b.fornecedores) ? b.fornecedores : []);
+        setVendas(Array.isArray(b.vendas) ? b.vendas : []);
+        setContasPagar(Array.isArray(b.contasPagar) ? b.contasPagar : []);
+        setContasReceber(Array.isArray(b.contasReceber) ? b.contasReceber : []);
+        setFiados(Array.isArray(b.fiados) ? b.fiados : []);
+        setLoja((b.loja && typeof b.loja === 'object') ? b.loja : loja);
+        if (b.caixa && typeof b.caixa === 'object') {
+          setCaixa({
+            aberto: !!b.caixa.aberto,
+            abertura: b.caixa.abertura || null,
+            valorInicial: Number(b.caixa.valorInicial) || 0,
+            movimentos: Array.isArray(b.caixa.movimentos) ? b.caixa.movimentos : [],
+            fechamentos: Array.isArray(b.caixa.fechamentos) ? b.caixa.fechamentos : [],
+          });
+        }
+        if (!salvar()) {
+          alert('⚠️ Erro ao salvar os dados restaurados.');
+          e.target.value = '';
+          return;
+        }
+        alert('✅ Backup restaurado com sucesso!\nA página vai recarregar.');
+        location.reload();
+      } catch (ex: any) {
+        alert('❌ Erro ao ler o arquivo: ' + ex.message);
+      } finally {
+        e.target.value = '';
+      }
+    };
+    r.readAsText(file);
+  };
+
+  useEffect(() => {
+    carregarLoja();
+  }, []);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">🏪 Configurações da Loja</h2>
+        <p className="text-sm text-gray-500">Dados impressos no cupom</p>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <form onSubmit={salvarLoja}>
+          <div className="mb-4">
+            <h3 className="text-xs font-bold text-green-600 uppercase border-b border-gray-200 pb-1">Identificação</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Nome da Loja *</label>
+              <input type="text" id="loja-nome" value={lojaNome} onChange={(e) => setLojaNome(e.target.value)} required className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">CNPJ/CPF</label>
+              <input type="text" id="loja-cnpj" value={lojaCnpj} onChange={(e) => setLojaCnpj(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Telefone</label>
+              <input type="text" id="loja-telefone" value={lojaTelefone} onChange={(e) => setLojaTelefone(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">E-mail</label>
+              <input type="email" id="loja-email" value={lojaEmail} onChange={(e) => setLojaEmail(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+          </div>
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Endereço</label>
+            <input type="text" id="loja-endereco" value={lojaEndereco} onChange={(e) => setLojaEndereco(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+          </div>
+          <div className="mb-4">
+            <h3 className="text-xs font-bold text-green-600 uppercase border-b border-gray-200 pb-1 mb-3">Logotipo</h3>
+            <div className="flex gap-4 items-center">
+              <div className="w-32 h-20 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-gray-50">
+                {loja.logo ? <img src={loja.logo} alt="logo" className="max-w-full max-h-full object-contain" /> : <span className="text-gray-400 text-xs">Sem logo</span>}
+              </div>
+              <div>
+                <input type="file" accept="image/*" onChange={carregarLogo} className="mb-1" />
+                <div className="text-xs text-gray-500">PNG, JPG ou SVG (máx. 500KB)</div>
+                <button type="button" className="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600 mt-1" onClick={removerLogo}>Remover</button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700">💾 Salvar</button>
+        </form>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <h3 className="text-xs font-bold text-green-600 uppercase border-b border-gray-200 pb-1 mb-3">💾 Backup Completo (Desta Loja)</h3>
+        <div className="bg-green-50 text-green-800 p-3 rounded text-sm mb-3">✅ O backup inclui todos os dados e o caixa atual desta loja.</div>
+        <div className="flex gap-3">
+          <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700" onClick={exportarBackup}>📥 Baixar Backup</button>
+          <div className="relative overflow-hidden inline-block">
+            <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700">📤 Restaurar</button>
+            <input type="file" accept=".json" onChange={importarBackup} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+// ============ USUARIOS ============
 function UsuariosPage() {
-  return <div>Usuários em construção</div>;
+  const aprovarUsuario = (id: number) => {
+    const u = usuarios.find((x) => x.id === id);
+    if (!u) return;
+    setUsuarios(usuarios.map((x) => x.id === id ? { ...x, status: 'aprovado' as const } : x));
+    salvar();
+    toast('✅ Aprovado');
+  };
+
+  const excluirUsuario = (id: number) => {
+    const u = usuarios.find((x) => x.id === id);
+    if (!u) return;
+    if (u.isAdmin) { alert('Não é possível excluir o admin.'); return; }
+    if (!confirm('Excluir usuário ' + u.usuario + '?')) return;
+    setUsuarios(usuarios.filter((x) => x.id !== id));
+    salvar();
+  };
+
+  const pend = usuarios.filter((u) => u.status === 'pendente');
+  const apr = usuarios.filter((u) => u.status === 'aprovado');
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-2xl font-bold text-[#0b132b]">👤 Usuários do Sistema</h2>
+        <p className="text-sm text-gray-500">Aprovação de acessos e vinculação de loja</p>
+      </div>
+      <div className="mb-4">
+        <h3 className="text-sm font-bold text-[#0b132b]">⏳ Pendentes ({pend.length})</h3>
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Nome</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Usuário</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Loja</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!pend.length ? (
+                <tr><td colSpan="4" className="px-4 py-4 text-center text-gray-400">Nenhum pendente</td></tr>
+              ) : pend.map((u) => {
+                const lNome = LOJAS.find((l) => l.id === u.lojaId);
+                return (
+                  <tr key={u.id} className="border-b border-gray-100">
+                    <td className="px-4 py-2">{esc(u.nome)}</td>
+                    <td className="px-4 py-2">{esc(u.usuario)}</td>
+                    <td className="px-4 py-2">{lNome ? lNome.nome : '-'}</td>
+                    <td className="px-4 py-2">
+                      <button className="text-green-600 hover:text-green-800 mr-2" onClick={() => aprovarUsuario(u.id)}>✅</button>
+                      <button className="text-red-600 hover:text-red-800" onClick={() => excluirUsuario(u.id)}>❌</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="mb-4">
+        <h3 className="text-sm font-bold text-[#0b132b]">✅ Aprovados ({apr.length})</h3>
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Nome</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Usuário</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Loja / Tipo</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!apr.length ? (
+                <tr><td colSpan="4" className="px-4 py-4 text-center text-gray-400">Nenhum</td></tr>
+              ) : apr.map((u) => {
+                let tipo: React.ReactNode;
+                if (u.isAdmin) {
+                  tipo = <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded font-bold">ADMIN GERAL</span>;
+                } else {
+                  const lNome = LOJAS.find((l) => l.id === u.lojaId);
+                  tipo = <span className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded font-bold">OPERADOR - {lNome ? lNome.nome : 'Sem loja'}</span>;
+                }
+                return (
+                  <tr key={u.id} className="border-b border-gray-100">
+                    <td className="px-4 py-2">{esc(u.nome)}</td>
+                    <td className="px-4 py-2">{esc(u.usuario)}</td>
+                    <td className="px-4 py-2">{tipo}</td>
+                    <td className="px-4 py-2">{u.isAdmin ? '—' : <button className="text-red-600 hover:text-red-800" onClick={() => excluirUsuario(u.id)}>🗑️</button>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }
