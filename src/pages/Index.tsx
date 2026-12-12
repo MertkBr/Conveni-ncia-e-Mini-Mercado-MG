@@ -344,6 +344,9 @@ export default function Index() {
 
   // Controle de sincronização (pausa a persistência durante carga/pull da nuvem)
   const [syncTick, setSyncTick] = useState(0);
+  // Status visual da sincronização exibido no topo: sincronizando | ok | erro | local
+  const [syncStatus, setSyncStatus] = useState<'sincronizando' | 'ok' | 'erro' | 'local'>(supabase ? 'sincronizando' : 'local');
+  const [syncHora, setSyncHora] = useState('');
   const syncReadyRef = useRef(false);
   const syncingRef = useRef(false);
   // Alteração local ainda não confirmada pela nuvem (ex.: ficou sem internet).
@@ -406,10 +409,17 @@ export default function Index() {
     ok = DB.set('usuarios', s.usuarios) && ok;
     dirtyRef.current = true;
     const seq = ++pushSeqRef.current;
+    if (supabase) setSyncStatus('sincronizando');
     pushToCloud(s.categorias, s.produtos, s.clientes, s.fornecedores, s.vendas, s.contasPagar, s.contasReceber, s.fiados, s.loja, s.caixa, s.usuarios)
       .then((enviou) => {
         // Só limpa a pendência se este ainda for o envio mais recente
-        if (enviou && seq === pushSeqRef.current) dirtyRef.current = false;
+        if (enviou && seq === pushSeqRef.current) {
+          dirtyRef.current = false;
+          setSyncStatus('ok');
+          setSyncHora(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        } else if (!enviou && seq === pushSeqRef.current) {
+          setSyncStatus(supabase ? 'erro' : 'local');
+        }
       });
     return ok;
   }, []);
@@ -423,15 +433,24 @@ export default function Index() {
   }, [categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios, syncTick, salvar]);
 
   const sincronizarNuvem = useCallback(async () => {
+    if (!supabase) { setSyncStatus('local'); return; }
     // Se houver alteração local ainda não enviada (ex.: ficou sem internet),
     // envia o estado atual em vez de receber — nunca sobrescreve edição local.
     if (dirtyRef.current) {
+      setSyncStatus('sincronizando');
       const s = stateRef.current;
       const seq = ++pushSeqRef.current;
       const enviou = await pushToCloud(s.categorias, s.produtos, s.clientes, s.fornecedores, s.vendas, s.contasPagar, s.contasReceber, s.fiados, s.loja, s.caixa, s.usuarios);
-      if (enviou && seq === pushSeqRef.current) dirtyRef.current = false;
+      if (enviou && seq === pushSeqRef.current) {
+        dirtyRef.current = false;
+        setSyncStatus('ok');
+        setSyncHora(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      } else if (seq === pushSeqRef.current) {
+        setSyncStatus('erro');
+      }
       return;
     }
+    setSyncStatus('sincronizando');
     syncingRef.current = true;
     try {
       await pullFromCloud((s: any) => {
@@ -448,6 +467,10 @@ export default function Index() {
         setCaixa(s.caixa || cur.caixa);
         setUsuarios(s.usuarios || cur.usuarios);
       });
+      setSyncStatus('ok');
+      setSyncHora(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    } catch {
+      setSyncStatus('erro');
     } finally {
       syncingRef.current = false;
       syncReadyRef.current = true;
@@ -641,6 +664,12 @@ export default function Index() {
                   {LOJAS.map((l) => <option key={l.id} value={l.id} className="text-black bg-white">{l.nome}</option>)}
                 </select>
               )}
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-bold ${syncStatus === 'ok' ? 'bg-green-600 text-white' : syncStatus === 'sincronizando' ? 'bg-yellow-500 text-black' : syncStatus === 'erro' ? 'bg-red-600 text-white' : 'bg-gray-500 text-white'}`}
+                title={syncStatus === 'ok' ? `Sincronizado com a nuvem às ${syncHora}` : syncStatus === 'sincronizando' ? 'Sincronizando com a nuvem...' : syncStatus === 'erro' ? 'Erro ao sincronizar — verifique a internet' : 'Sem conexão com a nuvem (modo local)'}
+              >
+                {syncStatus === 'ok' ? `☁️ Sincronizado ${syncHora}` : syncStatus === 'sincronizando' ? '☁️ Sincronizando...' : syncStatus === 'erro' ? '⚠️ Erro ao sincronizar' : '💾 Modo local'}
+              </span>
               <span>Olá, <strong>{usuarioLogado.nome}</strong></span>
               <span className="bg-green-600 text-white px-2 py-0.5 rounded text-[10px] font-bold">{usuarioLogado.isAdmin ? 'ADMIN' : 'OPERADOR'}</span>
               <button onClick={() => { if (!confirm('Sair do sistema?')) return; setUsuarioLogado(null); lojaAtualId = 'jb'; }} className="bg-transparent border border-white/30 text-white px-3 py-1 rounded hover:bg-white/10 text-sm">Sair</button>
