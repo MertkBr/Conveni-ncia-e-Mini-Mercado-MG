@@ -177,7 +177,10 @@ const pushToCloud = async (
   contasReceber: ContaReceber[], fiados: Fiado[], loja: LojaConfig, caixa: Caixa,
   usuarios: Usuario[]
 ): Promise<boolean> => {
-  if (!supabase) return false;
+  if (!supabase) {
+    console.warn('☁️ [Sync] Sem conexão com a nuvem (chaves não configuradas) — dados só no navegador.');
+    return false;
+  }
   try {
     const estado = { categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa };
     const r1 = await supabase.from('app_state').upsert({
@@ -192,9 +195,10 @@ const pushToCloud = async (
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
     if (r2.error) throw r2.error;
+    console.log(`☁️ [Sync] Enviado para a nuvem: loja "${lojaAtualId}" às ${new Date().toLocaleTimeString('pt-BR')}`);
     return true;
   } catch (err) {
-    console.error('❌ Erro ao enviar para a nuvem:', err);
+    console.error('❌ [Sync] Erro ao enviar para a nuvem:', err);
     return false;
   }
 };
@@ -202,7 +206,10 @@ const pushToCloud = async (
 const pullFromCloud = async (
   setState: (s: any) => void
 ) => {
-  if (!supabase) return;
+  if (!supabase) {
+    console.warn('☁️ [Sync] Sem conexão com a nuvem (chaves não configuradas) — nada para receber.');
+    return;
+  }
   try {
     const resultado: any = {};
     const { data: gData } = await supabase.from('app_state').select('data').eq('id', 'conveniencia_usuarios_global').single();
@@ -230,9 +237,14 @@ const pullFromCloud = async (
         };
       }
     }
-    if (Object.keys(resultado).length) setState(resultado);
+    if (Object.keys(resultado).length) {
+      console.log(`☁️ [Sync] Recebido da nuvem: loja "${lojaAtualId}" às ${new Date().toLocaleTimeString('pt-BR')}`);
+      setState(resultado);
+    } else {
+      console.log(`☁️ [Sync] Nuvem sem dados para a loja "${lojaAtualId}" (primeiro uso neste navegador).`);
+    }
   } catch (err) {
-    console.error('❌ Erro ao puxar da nuvem:', err);
+    console.error('❌ [Sync] Erro ao puxar da nuvem:', err);
   }
 };
 
@@ -665,7 +677,7 @@ export default function Index() {
                 </select>
               )}
               <span
-                className={`px-2 py-0.5 rounded text-[11px] font-bold ${syncStatus === 'ok' ? 'bg-green-600 text-white' : syncStatus === 'sincronizando' ? 'bg-yellow-500 text-black' : syncStatus === 'erro' ? 'bg-red-600 text-white' : 'bg-gray-500 text-white'}`}
+                className={`px-3 py-1 rounded-full text-xs font-bold border ${syncStatus === 'ok' ? 'bg-green-600 text-white border-green-300' : syncStatus === 'sincronizando' ? 'bg-yellow-500 text-black border-yellow-300' : syncStatus === 'erro' ? 'bg-red-600 text-white border-red-300' : 'bg-gray-500 text-white border-gray-300'}`}
                 title={syncStatus === 'ok' ? `Sincronizado com a nuvem às ${syncHora}` : syncStatus === 'sincronizando' ? 'Sincronizando com a nuvem...' : syncStatus === 'erro' ? 'Erro ao sincronizar — verifique a internet' : 'Sem conexão com a nuvem (modo local)'}
               >
                 {syncStatus === 'ok' ? `☁️ Sincronizado ${syncHora}` : syncStatus === 'sincronizando' ? '☁️ Sincronizando...' : syncStatus === 'erro' ? '⚠️ Erro ao sincronizar' : '💾 Modo local'}
