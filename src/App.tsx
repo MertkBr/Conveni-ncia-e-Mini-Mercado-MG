@@ -1,6 +1,8 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route } from 'react-router-dom';
 import Index from './pages/Index';
 
+// HashRouter: funciona em qualquer subpasta (GitHub Pages) e dentro de
+// WebViews de APK/EXE, sem precisar de configuração de servidor.
 function App() {
   return (
     <Router>
