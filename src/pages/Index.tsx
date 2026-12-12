@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   LayoutDashboard, ShoppingCart, CreditCard, Package, Users, Building,
-  DollarSign, BarChart3, Settings, ShieldAlert, Plus, Menu,
+  DollarSign, BarChart3, Settings, ShieldAlert, Plus,
 } from 'lucide-react';
 
 // ============ TIPOS ============
@@ -274,12 +274,6 @@ export default function Index() {
 
   // Navegação e UI
   const [page, setPage] = useState('dashboard');
-  const [menuAberto, setMenuAberto] = useState(false);
-  const toggleMenu = () => setMenuAberto((v) => !v);
-  const navigate = (p: string) => {
-    setPage(p);
-    setMenuAberto(false);
-  };
   const [errorMsg, setErrorMsg] = useState('');
   const [toasts, setToasts] = useState<{ id: number; msg: string; tipo?: 'erro' }[]>([]);
   const [carrinho, setCarrinho] = useState<VendaItem[]>([]);
@@ -636,17 +630,7 @@ export default function Index() {
       {usuarioLogado && (
         <div className="h-screen flex flex-col overflow-hidden">
           <header className="bg-[#0b132b] text-white px-6 py-3 flex justify-between items-center shrink-0 z-10">
-            <div className="flex items-center">
-              <button
-                type="button"
-                onClick={toggleMenu}
-                aria-label="Abrir menu"
-                style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', fontSize: '24px', padding: '2px 10px', borderRadius: '6px', cursor: 'pointer', marginRight: '10px' }}
-              >
-                <Menu size={24} />
-              </button>
-              <div className="text-lg font-bold" id="brand-title">{loja.nome || 'CONVENIÊNCIA'}</div>
-            </div>
+            <div className="text-lg font-bold" id="brand-title">{loja.nome || 'CONVENIÊNCIA'}</div>
             <div className="flex items-center gap-4 text-sm">
               {usuarioLogado.isAdmin && (
                 <select className="bg-white/10 border border-white/30 text-white px-2 py-1 rounded text-sm focus:outline-none [&>option]:text-black [&>option]:bg-white" value={lojaAtualId} onChange={(e) => {
@@ -663,13 +647,8 @@ export default function Index() {
             </div>
           </header>
 
-          <div className="layout flex flex-1 overflow-hidden">
-            <div
-              id="menu-overlay"
-              className={`menu-overlay ${menuAberto ? 'show' : ''}`}
-              onClick={toggleMenu}
-            />
-            <aside id="sidebar-menu" className={`sidebar ${menuAberto ? 'show-menu' : ''} bg-white border-r border-gray-200 shrink-0 overflow-y-auto`}>
+          <div className="flex flex-1 overflow-hidden">
+            <aside className="w-56 bg-white border-r border-gray-200 shrink-0 overflow-y-auto">
               <nav className="p-4 space-y-1">
                 {[
                   { id: 'dashboard', label: '📊 Dashboard', icon: LayoutDashboard },
@@ -685,7 +664,7 @@ export default function Index() {
                 ].map((item) => (
                   <div
                     key={item.id}
-                    onClick={() => navigate(item.id)}
+                    onClick={() => setPage(item.id)}
                     className={`px-4 py-2 text-sm font-medium rounded-l-lg cursor-pointer transition ${page === item.id ? 'bg-green-50 text-green-700 font-bold border-r-2 border-green-500' : 'text-gray-600 hover:bg-gray-50'}`}
                   >
                     {item.label}
@@ -694,7 +673,7 @@ export default function Index() {
               </nav>
             </aside>
 
-            <main className="main flex-1 overflow-y-auto bg-gray-50 p-6">
+            <main className="flex-1 overflow-y-auto bg-gray-50 p-6">
               {page === 'dashboard' && <Dashboard vendas={vendas} produtos={produtos} fiados={fiados} loja={loja} />}
               {page === 'pdv' && <PDV produtos={produtos} clientes={clientes} caixa={caixa} carrinho={carrinho} setCarrinho={setCarrinho} pdvBusca={pdvBusca} setPdvBusca={setPdvBusca} pdvCliente={pdvCliente} setPdvCliente={setPdvCliente} pdvDesconto={pdvDesconto} setPdvDesconto={setPdvDesconto} toast={toast} abrirModal={abrirModal} />}
               {page === 'caixa' && <Caixa caixa={caixa} setCaixa={setCaixa} salvar={salvar} toast={toast} abrirModal={abrirModal} setMovCxTipo={setMovCxTipo} setMovCxValor={setMovCxValor} setMovCxObs={setMovCxObs} setFechamentoDetalhe={setFechamentoDetalhe} />}
@@ -1623,14 +1602,14 @@ function PDV({ produtos, clientes, caixa, carrinho, setCarrinho, pdvBusca, setPd
                         <div className="text-xs text-gray-500 mb-2">Estoque: {emb} {lblEmb.toLowerCase()}{emb === 1 ? '' : 's'}{resto > 0 ? ' + ' + resto + ' un' : ''}</div>
                         <div className="flex flex-col gap-2">
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); addCarrinho(p.id, 'embalagem'); }}
+                            onClick={() => addCarrinho(p.id, 'embalagem')}
                             disabled={emb < 1}
                             className="w-full py-2 bg-green-600 text-white text-xs font-bold rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
                           >
                             <span>📦 {lblEmb} ({p.conteudo} un)</span><span>{fmtMoney(p.preco)}</span>
                           </button>
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); addCarrinho(p.id, 'unidade'); }}
+                            onClick={() => addCarrinho(p.id, 'unidade')}
                             disabled={resto < 1 && emb < 1}
                             className="w-full py-2 bg-green-100 text-green-700 text-xs font-bold rounded hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
                           >
@@ -1643,7 +1622,7 @@ function PDV({ produtos, clientes, caixa, carrinho, setCarrinho, pdvBusca, setPd
                   return (
                     <button
                       key={p.id}
-                      onMouseDown={(e) => { e.preventDefault(); addCarrinho(p.id); }}
+                      onClick={() => addCarrinho(p.id)}
                       disabled={out}
                       className={`bg-white border rounded-lg p-3 text-left hover:border-green-500 hover:bg-green-50 transition ${out ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                     >
