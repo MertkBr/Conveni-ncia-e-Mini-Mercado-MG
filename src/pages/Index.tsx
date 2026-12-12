@@ -586,12 +586,12 @@ export default function Index() {
             <div className="text-lg font-bold" id="brand-title">{loja.nome || 'CONVENIÊNCIA'}</div>
             <div className="flex items-center gap-4 text-sm">
               {usuarioLogado.isAdmin && (
-                <select className="bg-white/10 border border-white/30 text-white px-2 py-1 rounded text-sm focus:outline-none" value={lojaAtualId} onChange={(e) => {
+                <select className="bg-white/10 border border-white/30 text-white px-2 py-1 rounded text-sm focus:outline-none [&>option]:text-black [&>option]:bg-white" value={lojaAtualId} onChange={(e) => {
                   lojaAtualId = e.target.value;
                   carregarDadosLoja();
                   sincronizarNuvem();
                 }}>
-                  {LOJAS.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+                  {LOJAS.map((l) => <option key={l.id} value={l.id} className="text-black bg-white">{l.nome}</option>)}
                 </select>
               )}
               <span>Olá, <strong>{usuarioLogado.nome}</strong></span>

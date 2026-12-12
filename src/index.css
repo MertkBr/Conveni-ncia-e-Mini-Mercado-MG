@@ -31,6 +31,12 @@ input, select, textarea, button {
   font-family: inherit;
 }
 
+/* Garante que as opções dos selects sejam legíveis (texto escuro no menu suspenso) */
+select option {
+  color: #000;
+  background: #fff;
+}
+
 @media print {
   body { background: #fff !important; }
   .login-container, .dashboard, .modal-overlay, .toast { display: none !important; }
