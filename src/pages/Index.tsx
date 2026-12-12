@@ -67,9 +67,11 @@ type LojaConfig = {
 
 // ============ SUPABASE ============
 // Chaves ficam no arquivo .env (fora do GitHub). Veja .env.example
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Se as chaves não estiverem no build (ex.: GitHub Pages sem os Secrets),
+// o app continua funcionando só com localStorage, sem travar na abertura.
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const supabase = SUPABASE_URL && SUPABASE_ANON_KEY ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 // ============ LOJAS ============
 const LOJAS: Loja[] = [
@@ -174,27 +176,33 @@ const pushToCloud = async (
   fornecedores: Fornecedor[], vendas: Venda[], contasPagar: ContaPagar[],
   contasReceber: ContaReceber[], fiados: Fiado[], loja: LojaConfig, caixa: Caixa,
   usuarios: Usuario[]
-) => {
+): Promise<boolean> => {
+  if (!supabase) return false;
   try {
     const estado = { categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa };
-    await supabase.from('app_state').upsert({
+    const r1 = await supabase.from('app_state').upsert({
       id: 'conveniencia_' + lojaAtualId,
       data: estado,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
-    await supabase.from('app_state').upsert({
+    if (r1.error) throw r1.error;
+    const r2 = await supabase.from('app_state').upsert({
       id: 'conveniencia_usuarios_global',
       data: { usuarios },
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
+    if (r2.error) throw r2.error;
+    return true;
   } catch (err) {
     console.error('❌ Erro ao enviar para a nuvem:', err);
+    return false;
   }
 };
 
 const pullFromCloud = async (
   setState: (s: any) => void
 ) => {
+  if (!supabase) return;
   try {
     const resultado: any = {};
     const { data: gData } = await supabase.from('app_state').select('data').eq('id', 'conveniencia_usuarios_global').single();
@@ -338,17 +346,21 @@ export default function Index() {
   const [syncTick, setSyncTick] = useState(0);
   const syncReadyRef = useRef(false);
   const syncingRef = useRef(false);
+  // Alteração local ainda não confirmada pela nuvem (ex.: ficou sem internet).
+  // Enquanto houver pendência, o recebimento da nuvem NÃO sobrescreve o local.
+  const dirtyRef = useRef(false);
+  // Sequência dos envios: só o envio mais recente pode limpar a pendência.
+  const pushSeqRef = useRef(0);
   const usuariosRef = useRef(usuarios);
   usuariosRef.current = usuarios;
 
-  // Inicialização
+  // Inicialização: carrega o local e já busca a versão da nuvem antes de
+  // liberar a persistência automática (nunca sobrescreve a nuvem com vazio).
   useEffect(() => {
     const u = DB.get('usuarios', SEED_USERS);
     if (Array.isArray(u) && u.length) setUsuarios(u);
     carregarDadosLoja();
-    // Libera a persistência automática só depois da carga inicial
-    syncReadyRef.current = true;
-    setSyncTick((t) => t + 1);
+    sincronizarNuvem();
   }, []);
 
   const carregarDadosLoja = useCallback(() => {
@@ -392,7 +404,13 @@ export default function Index() {
     ok = DB.set('loja', s.loja) && ok;
     ok = DB.set('caixa', s.caixa) && ok;
     ok = DB.set('usuarios', s.usuarios) && ok;
-    pushToCloud(s.categorias, s.produtos, s.clientes, s.fornecedores, s.vendas, s.contasPagar, s.contasReceber, s.fiados, s.loja, s.caixa, s.usuarios);
+    dirtyRef.current = true;
+    const seq = ++pushSeqRef.current;
+    pushToCloud(s.categorias, s.produtos, s.clientes, s.fornecedores, s.vendas, s.contasPagar, s.contasReceber, s.fiados, s.loja, s.caixa, s.usuarios)
+      .then((enviou) => {
+        // Só limpa a pendência se este ainda for o envio mais recente
+        if (enviou && seq === pushSeqRef.current) dirtyRef.current = false;
+      });
     return ok;
   }, []);
 
@@ -405,6 +423,15 @@ export default function Index() {
   }, [categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios, syncTick, salvar]);
 
   const sincronizarNuvem = useCallback(async () => {
+    // Se houver alteração local ainda não enviada (ex.: ficou sem internet),
+    // envia o estado atual em vez de receber — nunca sobrescreve edição local.
+    if (dirtyRef.current) {
+      const s = stateRef.current;
+      const seq = ++pushSeqRef.current;
+      const enviou = await pushToCloud(s.categorias, s.produtos, s.clientes, s.fornecedores, s.vendas, s.contasPagar, s.contasReceber, s.fiados, s.loja, s.caixa, s.usuarios);
+      if (enviou && seq === pushSeqRef.current) dirtyRef.current = false;
+      return;
+    }
     syncingRef.current = true;
     try {
       await pullFromCloud((s: any) => {
@@ -428,6 +455,24 @@ export default function Index() {
     }
   }, []);
 
+  // Sincronização automática contínua: ao abrir/voltar ao app, ao reconectar
+  // a internet e a cada 60s enquanto estiver aberto. Assim o APK/.exe (que
+  // carrega a página do GitHub Pages) mantém tudo atualizado sem ação manual.
+  useEffect(() => {
+    const aoVoltar = () => { sincronizarNuvem(); };
+    const aoVisivel = () => { if (document.visibilityState === 'visible') sincronizarNuvem(); };
+    window.addEventListener('focus', aoVoltar);
+    window.addEventListener('online', aoVoltar);
+    document.addEventListener('visibilitychange', aoVisivel);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') sincronizarNuvem(); }, 60000);
+    return () => {
+      window.removeEventListener('focus', aoVoltar);
+      window.removeEventListener('online', aoVoltar);
+      document.removeEventListener('visibilitychange', aoVisivel);
+      clearInterval(timer);
+    };
+  }, [sincronizarNuvem]);
+
   const toast = (msg: string, tipo?: 'erro') => {
     const id = Date.now();
     setToasts((prev) => [...prev, { id, msg, tipo }]);
@@ -437,6 +482,7 @@ export default function Index() {
   // Usuários são globais: persiste isolado (local + nuvem) sem tocar nos dados da loja
   const salvarUsuarios = useCallback((lista: Usuario[]) => {
     DB.set('usuarios', lista);
+    if (!supabase) return;
     supabase.from('app_state').upsert({
       id: 'conveniencia_usuarios_global',
       data: { usuarios: lista },
