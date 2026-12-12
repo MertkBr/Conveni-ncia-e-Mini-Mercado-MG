@@ -1332,7 +1332,8 @@ function PDV() {
                         </div>
                       </div>
                     );
-                  }) : (
+                  }
+                  return (
                     <button
                       key={p.id}
                       onClick={() => addCarrinho(p.id)}
@@ -1344,7 +1345,7 @@ function PDV() {
                       <div className="font-bold text-green-600">{fmtMoney(p.preco)} <span className="text-xs text-gray-400 font-normal">/{unLabel(p.unidade, 1)}</span></div>
                       <div className="text-xs text-gray-500 mt-1">{out ? 'Sem estoque' : fmtQty(p.estoque, p.unidade)}</div>
                     </button>
-                  )
+                  );
                 })
               )}
             </div>
