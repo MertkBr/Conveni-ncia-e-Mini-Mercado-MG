@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --azul: #0b132b;
+  --verde: #059669;
+  --verde2: #10b981;
+  --verde-claro: #d1fae5;
+  --cinza: #f1f5f9;
+  --borda: #e2e8f0;
+  --txt: #1e293b;
+  --mut: #64748b;
+  --vermelho: #dc2626;
+  --amarelo: #d97706;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0b132b 0%, #064e3b 100%);
+}
+
+input, select, textarea, button {
+  font-family: inherit;
+}
+
+@media print {
+  body { background: #fff !important; }
+  .login-container, .dashboard, .modal-overlay, .toast { display: none !important; }
+}
