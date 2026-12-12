@@ -26,11 +26,16 @@ jobs:
         with:
           node-version: 20
 
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Instalar dependências
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       - name: Compilar o site
-        run: npm run build
+        run: pnpm run build
         env:
           # Chaves do Supabase vindas dos Secrets do repositório
           # (Settings > Secrets and variables > Actions)
