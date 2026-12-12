@@ -1045,7 +1045,7 @@ export default function Index() {
                 salvar();
                 fecharModal();
                 toast('✅ Caixa fechado. Total: ' + fmtMoney(total));
-              } className="px-4 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700">🔒 Fechar</button>
+              }} className="px-4 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700">🔒 Fechar</button>
             </div>
           </div>
         </ModalOverlay>
