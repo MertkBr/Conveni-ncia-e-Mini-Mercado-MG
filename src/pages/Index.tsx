@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   LayoutDashboard, ShoppingCart, CreditCard, Package, Users, Building,
-  Settings, ShieldAlert, Plus,
+  DollarSign, BarChart3, Settings, ShieldAlert, Plus,
 } from 'lucide-react';
 
 // ============ TIPOS ============
