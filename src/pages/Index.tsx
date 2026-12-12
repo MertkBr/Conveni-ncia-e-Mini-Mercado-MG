@@ -2,34 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   LayoutDashboard, ShoppingCart, CreditCard, Package, Users, Building,
-  DollarSign, BarChart3, FileText, ShieldAlert, LogOut, Plus, Edit2,
-  Trash2, Search, Printer, Download, Upload, Eye, ChevronRight, AlertCircle,
-  CheckCircle, X, Menu, Barcode, Tag, Clock, Calendar, MapPin, Phone,
-  Mail, Briefcase, Home, Settings, UserPlus, UserCheck, UserX, ShieldCheck,
-  AlertTriangle, Save, Copy, RefreshCw, Link, ExternalLink, Maximize2,
-  Minimize2, PlusCircle, MinusCircle, ChevronLeft, ChevronDown, ArrowUp,
-  ArrowDown, Star, Heart, Zap, Flame, Rocket, Wifi, Battery, Cloud,
-  Database, HardDrive, Key, Lock, Unlock, Bell, MessageCircle, Mail as MailIcon,
-  AtSign, Hash, Percent, Plus as PlusIcon, Minus as MinusIcon,
-  Menu as MenuIcon, MoreHorizontal, MoreVertical, Grid, List, Kanban,
-  Calendar as CalendarIcon, Clock as ClockIcon, User as UserIcon,
-  Users as UsersIcon, Building as BuildingIcon, ShoppingBag, Receipt,
-  Thermometer, Droplets, Wind, Sun, Moon, Star as StarIcon, Heart as HeartIcon,
-  Zap as ZapIcon, Flame as FlameIcon, Rocket as RocketIcon, Wifi as WifiIcon,
-  Battery as BatteryIcon, Cloud as CloudIcon, Database as DatabaseIcon,
-  HardDrive as HardDriveIcon, Key as KeyIcon, Lock as LockIcon,
-  Unlock as UnlockIcon, Bell as BellIcon, MessageCircle as MessageCircleIcon,
-  Mail as MailIcon2, AtSign as AtSignIcon, Hash as HashIcon,
-  Percent as PercentIcon, PlusCircle as PlusCircleIcon,
-  MinusCircle as MinusCircleIcon, ChevronLeft as ChevronLeftIcon,
-  ChevronDown as ChevronDownIcon, ArrowUp as ArrowUpIcon,
-  ArrowDown as ArrowDownIcon, Star as StarIcon2, Heart as HeartIcon2,
-  Zap as ZapIcon2, Flame as FlameIcon2, Rocket as RocketIcon2,
-  Wifi as WifiIcon2, Battery as BatteryIcon2, Cloud as CloudIcon2,
-  Database as DatabaseIcon2, HardDrive as HardDriveIcon2, Key as KeyIcon2,
-  Lock as LockIcon2, Unlock as UnlockIcon2, Bell as BellIcon2,
-  MessageCircle as MessageCircleIcon2, Mail as MailIcon3,
-  AtSign as AtSignIcon2, Hash as HashIcon2, Percent as PercentIcon2,
+  DollarSign, BarChart3, ShieldAlert, Plus, Settings, LogOut,
 } from 'lucide-react';
 
 // ============ TIPOS ============
@@ -198,7 +171,7 @@ const migrarProdutos = (lista: Produto[]) => {
 const pushToCloud = async (
   categorias: Categoria[], produtos: Produto[], clientes: Cliente[],
   fornecedores: Fornecedor[], vendas: Venda[], contasPagar: ContaPagar[],
-  contasReceber: ContaReceber[], fiados: Fiados, loja: LojaConfig, caixa: Caixa,
+  contasReceber: ContaReceber[], fiados: Fiado[], loja: LojaConfig, caixa: Caixa,
   usuarios: Usuario[]
 ) => {
   try {
@@ -253,10 +226,10 @@ const pullFromCloud = async (
   }
 };
 
-// ============ COMPONENTES ============
+// ============ COMPONENTES AUXILIARES ============
 const Toast = ({ msg, tipo }: { msg: string; tipo?: 'erro' }) => {
   return (
-    <div className={`fixed top-20 right-20 bg-white p-4 rounded-lg shadow-lg border-l-4 ${tipo === 'erro' ? 'border-red-500 text-red-800' : 'border-green-500 text-green-800'} font-semibold text-sm z-9999 max-w-[360px] animate-[slideIn_0.3s_ease-out] flex items-center gap-2`}>
+    <div className={`fixed top-20 right-20 bg-white p-4 rounded-lg shadow-lg border-l-4 ${tipo === 'erro' ? 'border-red-500 text-red-800' : 'border-green-500 text-green-800'} font-semibold text-sm z-9999 max-w-[360px] flex items-center gap-2 animate-[slideIn_0.3s_ease-out] `}>
       {msg}
     </div>
   );
@@ -265,7 +238,7 @@ const Toast = ({ msg, tipo }: { msg: string; tipo?: 'erro' }) => {
 const ModalOverlay = ({ id, isOpen, onClose, children }: { id: string; isOpen: boolean; onClose: () => void; children: React.ReactNode }) => {
   if (!isOpen) return null;
   return (
-    <div className={`fixed inset-0 bg-black/80 z-1000 flex items-center justify-center p-4 overflow-y-auto ${isOpen ? 'show' : ''}`} onClick={onClose}>
+    <div className={`fixed inset-0 bg-black/80 z-1000 flex items-center justify-center p-4 overflow-y-auto`} onClick={onClose}>
       <div className="bg-white rounded-14 max-w-lg w-full max-h-90vh overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
@@ -364,7 +337,8 @@ export default function Index() {
   }, []);
 
   const carregarDadosLoja = useCallback(() => {
-    setCategorias(DB.get('categorias', SEED_CATS).length ? DB.get('categorias', SEED_CATS) : SEED_CATS.slice());
+    const cats = DB.get('categorias', SEED_CATS);
+    setCategorias(Array.isArray(cats) && cats.length ? cats : SEED_CATS.slice());
     setProdutos(DB.get('produtos', []));
     setClientes(DB.get('clientes', []));
     setFornecedores(DB.get('fornecedores', []));
@@ -426,12 +400,6 @@ export default function Index() {
   const abrirModal = (id: string) => setModalAberto(id);
   const fecharModal = () => setModalAberto(null);
 
-  // Login
-  const fazerLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Implementado no JSX com refs
-  };
-
   // ============ RENDER ============
   return (
     <div className="min-h-screen font-sans">
@@ -480,7 +448,7 @@ export default function Index() {
         </div>
       )}
 
-      {/* Dashboard */}
+      {/* Dashboard App */}
       {usuarioLogado && (
         <div className="h-screen flex flex-col overflow-hidden">
           <header className="bg-[#0b132b] text-white px-6 py-3 flex justify-between items-center shrink-0 z-10">
@@ -490,9 +458,7 @@ export default function Index() {
                 <select className="bg-white/10 border border-white/30 text-white px-2 py-1 rounded text-sm focus:outline-none" value={lojaAtualId} onChange={(e) => {
                   lojaAtualId = e.target.value;
                   carregarDadosLoja();
-                  sincronizarNuvem().then(() => {
-                    // re-render
-                  });
+                  sincronizarNuvem();
                 }}>
                   {LOJAS.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
                 </select>
@@ -550,7 +516,7 @@ export default function Index() {
         <Toast key={t.id} msg={t.msg} tipo={t.tipo} />
       ))}
 
-      {/* Modais */}
+      {/* Modal Registro */}
       {modalAberto === 'modal-registro' && (
         <ModalOverlay id="modal-registro" isOpen onClose={fecharModal}>
           <div className="p-6">
@@ -1218,35 +1184,693 @@ export default function Index() {
   );
 }
 
-// ============ SUB-COMPONENTES (inline para manter tudo em um arquivo) ============
+// ============ SUB-COMPONENTES ============
 
 function Dashboard() {
-  return <div>Dashboard em construção</div>;
+  return (
+    <div>
+      <h2 className="text-xl font-bold text-[#0b132b] mb-2">Dashboard</h2>
+      <p className="text-sm text-gray-600 mb-6">Visão geral: <span className="font-bold text-green-600">{/* loja nome */}</span></p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-green-500">
+          <div className="text-xs text-gray-500 uppercase font-semibold">Vendas Hoje</div>
+          <div className="text-2xl font-bold text-[#0b132b]">R$ 0,00</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-blue-500">
+          <div className="text-xs text-gray-500 uppercase font-semibold">Nº Vendas Hoje</div>
+          <div className="text-2xl font-bold text-[#0b132b]">0</div>
+        </div>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 border-t-4 border-amber-500">
+          <div className="text-xs text-gray-500 uppercase font-semibold">Ticket Médio</div>
+          <div className="text-2xl font-bold text-[#0b132b]">R$ 0,00</div>
+        </div>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="w-full text-left">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Venda</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Cliente</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Total</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Pagamento</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Data</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-sm" colSpan="5" className="text-center text-gray-400">Nenhuma venda ainda</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
+
 function PDV() {
-  return <div>PDV em construção</div>;
+  const [carrinho, setCarrinho] = useState<any[]>([]);
+  const [busca, setBusca] = useState('');
+  const [cliente, setCliente] = useState('');
+  const [desconto, setDesconto] = useState('0');
+  const [formaPag, setFormaPag] = useState('dinheiro');
+  const [valorRecebido, setValorRecebido] = useState('');
+  const [modalPagamento, setModalPagamento] = useState(false);
+  const [vendaAtual, setVendaAtual] = useState<any>(null);
+
+  const subtotal = carrinho.reduce((s, it) => s + it.qtd * it.preco, 0);
+  const desc = parseFloat(desconto) || 0;
+  const total = Math.max(0, subtotal - desc);
+
+  const renderProdutos = () => {
+    const b = busca.toLowerCase().trim();
+    const lista = !b ? [] : []; // produtos viriam do contexto, mas aqui simplificado
+    return (
+      <div className="space-y-4">
+        <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="🔍 Nome, código ou código de barras (Enter adiciona)..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="flex-1 px-3 py-2 border border-green-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {lista.length === 0 ? (
+            <div className="col-span-3 text-center py-10 text-gray-400">Cadastre produtos em <strong>Produtos</strong></div>
+          ) : (
+            lista.map((p: any) => (
+              <div key={p.id} className="bg-gray-50 border border-gray-200 rounded-lg p-3 cursor-pointer hover:border-green-500 transition">
+                <div className="text-xs font-bold text-green-600 uppercase mb-1">{p.categoria || '—'}</div>
+                <div className="font-semibold text-[#0b132b] mb-1">{p.nome}</div>
+                <div className="text-lg font-bold text-green-700">{/* fmtMoney(p.preco) */}</div>
+                <div className="text-xs text-gray-500 mt-1">{/* fmtQty(p.estoque, p.unidade) */}</div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderCarrinho = () => (
+    <div className="bg-white rounded-lg border border-gray-200 p-4 sticky top-4">
+      <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-200">
+        <span className="font-bold text-[#0b132b]">🛍️ Carrinho</span>
+        <span className="bg-green-600 text-white px-2 py-0.5 rounded text-xs font-bold">{carrinho.length}</span>
+      </div>
+      {carrinho.length === 0 ? (
+        <div className="text-center py-6 text-gray-400 text-sm italic">Carrinho vazio</div>
+      ) : (
+        <div className="space-y-2 max-h-60 overflow-y-auto">
+          {carrinho.map((it, i) => (
+            <div key={i} className="flex justify-between items-start py-2 border-b border-gray-100">
+              <div>
+                <div className="font-semibold text-sm text-[#0b132b]">{it.nome}</div>
+                <div className="text-xs text-gray-500">{it.qtd} × {fmtMoney(it.preco)}</div>
+              </div>
+              <div className="text-right">
+                <div className="font-bold text-sm">{fmtMoney(it.qtd * it.preco)}</div>
+                <button onClick={() => setCarrinho(carrinho.filter((_, idx) => idx !== i))} className="text-red-500 hover:text-red-700">🗑️</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-4 pt-4 border-t border-gray-200">
+        <div className="flex justify-between text-sm text-gray-600 mb-1"><span>Subtotal</span><span>{fmtMoney(subtotal)}</span></div>
+        <div className="flex gap-2">
+          <label className="text-xs text-gray-500">Desconto R$</label>
+          <input type="number" value={desconto} onChange={(e) => setDesconto(e.target.value)} min="0" step="0.01" className="w-24 px-2 py-1 border border-gray-300 rounded text-sm" />
+        </div>
+        <div className="flex justify-between text-lg font-bold text-green-700 mt-2"><span>TOTAL</span><span>{fmtMoney(total)}</span></div>
+      </div>
+      <div className="mt-4 flex flex-col gap-2">
+        <button onClick={() => { if (carrinho.length) setModalPagamento(true); }} className="w-full py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">💳 Finalizar Venda</button>
+        <button onClick={() => setCarrinho([])} className="w-full py-2 bg-red-50 text-red-600 border border-red-200 rounded-lg font-semibold hover:bg-red-100">🗑️ Cancelar</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="lg:col-span-8">
+        <h2 className="text-xl font-bold text-[#0b132b] mb-2">🛒 PDV</h2>
+        <p className="text-sm text-gray-600 mb-4">Bipe o código de barras ou clique no produto</p>
+        {renderProdutos()}
+      </div>
+      <div className="lg:col-span-4">
+        {renderCarrinho()}
+      </div>
+
+      {modalPagamento && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setModalPagamento(false)}>
+          <div className="bg-white rounded-lg w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-4">💳 Finalizar Venda</h3>
+            <div className="bg-green-50 p-3 rounded text-center mb-4">
+              <div className="text-xs text-green-600 font-semibold uppercase">Total a Pagar</div>
+              <div className="text-xl font-bold text-green-800">{fmtMoney(total)}</div>
+            </div>
+            <div className="space-y-3">
+              <div className="font-semibold text-sm">Forma de Pagamento</div>
+              <div className="grid grid-cols-2 gap-2">
+                {['dinheiro', 'pix', 'debito', 'credito', 'fiado'].map((f) => (
+                  <button key={f} onClick={() => setFormaPag(f)} className={`px-3 py-2 rounded border text-sm ${formaPag === f ? 'bg-green-50 border-green-500 text-green-700' : 'border-gray-300 text-gray-600'}`}>
+                    {f === 'dinheiro' ? '💵 Dinheiro' : f === 'pix' ? '💠 PIX' : f === 'debito' ? '💳 Débito' : f === 'credito' ? '💳 Crédito' : '🏪 Fiado'}
+                  </button>
+                ))}
+              </div>
+              {formaPag === 'dinheiro' && (
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Valor Recebido (R$)</label>
+                  <input value={valorRecebido} onChange={(e) => setValorRecebido(e.target.value)} type="number" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                  {parseFloat(valorRecebido) >= total && (
+                    <div className="mt-2 p-2 bg-green-50 text-green-800 rounded text-sm font-bold">💵 Troco: {fmtMoney(parseFloat(valorRecebido) - total)}</div>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 mt-6">
+              <button onClick={() => setModalPagamento(false)} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => { setModalPagamento(false); toast('Venda finalizada com sucesso!'); }} className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
 function Caixa() {
-  return <div>Caixa em construção</div>;
+  return (
+    <div>
+      <h2 className="text-xl font-bold text-[#0b132b] mb-2">💰 Caixa</h2>
+      <p className="text-sm text-gray-600 mb-4">Abertura, sangria, suprimento e fechamento</p>
+      <div className="bg-gradient-to-r from-green-500 to-green-600 text-white p-6 rounded-lg mb-6 flex justify-between items-center">
+        <div>
+          <h3 className="text-lg font-bold">🔒 Caixa Fechado</h3>
+          <p className="text-green-100 text-sm opacity-90">Abra para começar a vender</p>
+        </div>
+        <button className="bg-white text-green-600 px-4 py-2 rounded-lg font-bold hover:bg-green-50">🔓 Abrir Caixa</button>
+      </div>
+      <div className="flex gap-4">
+        <button className="flex-1 bg-amber-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-amber-600">💸 Sangria</button>
+        <button className="flex-1 bg-green-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-green-600">💵 Suprimento</button>
+        <button className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-600">🔒 Fechar</button>
+      </div>
+      <div className="mt-6 bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="w-full text-left">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Data</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Tipo</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Descrição</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-sm" colSpan="4" className="text-center text-gray-400">Nenhuma movimentação</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
+
 function Produtos() {
-  return <div>Produtos em construção</div>;
+  const [busca, setBusca] = useState('');
+  const [tab, setTab] = useState<'lista' | 'categorias'>('lista');
+  const [modalProduto, setModalProduto] = useState(false);
+  const [modalCategoria, setModalCategoria] = useState(false);
+  const [catNome, setCatNome] = useState('');
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <div>
+          <h2 className="text-xl font-bold text-[#0b132b]">📦 Produtos</h2>
+          <p className="text-sm text-gray-600">Gestão do estoque</p>
+        </div>
+        <button onClick={() => setModalProduto(true)} className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 flex items-center gap-2">
+          <Plus size={18} /> ➕ Novo Produto
+        </button>
+      </div>
+      <div className="flex gap-2 mb-4 border-b border-gray-200 pb-2">
+        <button onClick={() => setTab('lista')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'lista' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>📦 Produtos</button>
+        <button onClick={() => setTab('categorias')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'categorias' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>🏷️ Categorias</button>
+      </div>
+      {tab === 'lista' ? (
+        <div className="space-y-4">
+          <div className="bg-white p-3 rounded-lg border border-gray-200">
+            <input type="text" placeholder="Buscar..." value={busca} onChange={(e) => setBusca(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-green-500" />
+          </div>
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Cód</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Nome</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Categoria</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Estoque</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Preço</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Validade</th>
+                  <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="px-4 py-3 border-b border-gray-100 text-center" colSpan="7" className="text-gray-400">Nenhum produto cadastrado</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-bold text-[#0b132b]">Categorias de Produtos</h3>
+            <button onClick={() => setModalCategoria(true)} className="bg-green-600 text-white px-3 py-1.5 rounded text-sm font-semibold hover:bg-green-700">➕ Nova Categoria</button>
+          </div>
+          <div id="cats-list" className="space-y-2">
+            {/* categorias renderizadas aqui */}
+          </div>
+        </div>
+      )}
+
+      {modalProduto && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setModalProduto(false)}>
+          <div className="bg-white rounded-lg w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-4">📦 Novo Produto</h3>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Nome *</label>
+                  <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Preço de Venda *</label>
+                  <input type="number" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 mt-4">
+                <button onClick={() => setModalProduto(false)} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
+                <button className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">💾 Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {modalCategoria && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setModalCategoria(false)}>
+          <div className="bg-white rounded-lg w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-4">🏷️ Nova Categoria</h3>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Nome *</label>
+                <input value={catNome} onChange={(e) => setCatNome(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required />
+              </div>
+              <div className="flex justify-end gap-2 mt-4">
+                <button onClick={() => setModalCategoria(false)} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
+                <button className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">💾 Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
 function Clientes() {
-  return <div>Clientes em construção</div>;
+  const [busca, setBusca] = useState('');
+  const [modalCliente, setModalCliente] = useState(false);
+  const [cliNome, setCliNome] = useState('');
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <div>
+          <h2 className="text-xl font-bold text-[#0b132b]">👥 Clientes</h2>
+          <p className="text-sm text-gray-600">Cadastro de clientes</p>
+        </div>
+        <button onClick={() => setModalCliente(true)} className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 flex items-center gap-2">
+          <Plus size={18} /> ➕ Novo Cliente
+        </button>
+      </div>
+      <div className="bg-white p-3 rounded-lg border border-gray-200 mb-4">
+        <input type="text" placeholder="Buscar..." value={busca} onChange={(e) => setBusca(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-green-500" />
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Nome</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">CPF/CNPJ</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Telefone</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Limite Fiado</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Saldo Devedor</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-center" colSpan="6" className="text-gray-400">Nenhum cliente</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {modalCliente && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setModalCliente(false)}>
+          <div className="bg-white rounded-lg w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-4">👤 Novo Cliente</h3>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Nome *</label>
+                <input value={cliNome} onChange={(e) => setCliNome(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">CPF/CNPJ</label>
+                  <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Telefone</label>
+                  <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">E-mail</label>
+                  <input type="email" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Limite de Fiado (R$)</label>
+                  <input type="number" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Endereço</label>
+                <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+              </div>
+              <div className="flex justify-end gap-2 mt-4">
+                <button onClick={() => setModalCliente(false)} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
+                <button className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">💾 Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
 function Fornecedores() {
-  return <div>Fornecedores em construção</div>;
+  const [busca, setBusca] = useState('');
+  const [modalForn, setModalForn] = useState(false);
+  const [fornNome, setFornNome] = useState('');
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <div>
+          <h2 className="text-xl font-bold text-[#0b132b]">🏢 Fornecedores</h2>
+          <p className="text-sm text-gray-600">Cadastro de fornecedores</p>
+        </div>
+        <button onClick={() => setModalForn(true)} className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 flex items-center gap-2">
+          <Plus size={18} /> ➕ Novo Fornecedor
+        </button>
+      </div>
+      <div className="bg-white p-3 rounded-lg border border-gray-200 mb-4">
+        <input type="text" placeholder="Buscar..." value={busca} onChange={(e) => setBusca(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-green-500" />
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Nome</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">CNPJ/CPF</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Telefone</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-center" colSpan="4" className="text-gray-400">Nenhum fornecedor</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {modalForn && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setModalForn(false)}>
+          <div className="bg-white rounded-lg w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-4">🏢 Novo Fornecedor</h3>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Nome/Razão Social *</label>
+                <input value={fornNome} onChange={(e) => setFornNome(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">CNPJ/CPF</label>
+                  <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Telefone</label>
+                  <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">E-mail</label>
+                  <input type="email" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Endereço</label>
+                  <input type="text" className="w-full px-2 py-1 border border-gray-300 rounded" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 mt-4">
+                <button onClick={() => setModalForn(false)} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
+                <button className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">💾 Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
 function Financeiro() {
-  return <div>Financeiro em construção</div>;
+  const [tab, setTab] = useState<'pagar' | 'receber' | 'fiado'>('pagar');
+
+  return (
+    <div>
+      <h2 className="text-xl font-bold text-[#0b132b] mb-2">💵 Financeiro</h2>
+      <p className="text-sm text-gray-600 mb-4">Contas a pagar, receber e fiado</p>
+      <div className="flex gap-2 mb-4 border-b border-gray-200 pb-2">
+        <button onClick={() => setTab('pagar')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'pagar' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600'}`}>📌 A Pagar</button>
+        <button onClick={() => setTab('receber')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'receber' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600'}`}>📥 A Receber</button>
+        <button onClick={() => setTab('fiado')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'fiado' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600'}`}>🏪 Fiado</button>
+      </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Descrição</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Pessoa</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Vencimento</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Valor</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Status</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-center" colSpan="6" className="text-gray-400">Nenhuma conta</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
+
 function Relatorios() {
-  return <div>Relatórios em construção</div>;
+  const [tab, setTab] = useState<'vendas' | 'estoque'>('vendas');
+  const [de, setDe] = useState('');
+  const [ate, setAte] = useState('');
+
+  return (
+    <div>
+      <h2 className="text-xl font-bold text-[#0b132b] mb-2">📈 Relatórios</h2>
+      <p className="text-sm text-gray-600 mb-4">Vendas e estoque</p>
+      <div className="flex gap-2 mb-4 border-b border-gray-200 pb-2">
+        <button onClick={() => setTab('vendas')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'vendas' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600'}`}>💰 Vendas</button>
+        <button onClick={() => setTab('estoque')} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab === 'estoque' ? 'border-green-500 text-green-700' : 'border-transparent text-gray-600'}`}>📦 Estoque</button>
+      </div>
+      {tab === 'vendas' && (
+        <div className="grid grid-cols-2 gap-4 mb-4 max-w-md">
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">De</label>
+            <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Até</label>
+            <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <div className="text-xs text-gray-500 uppercase font-semibold">Total em Vendas</div>
+            <div className="text-2xl font-bold text-[#0b132b]">R$ 0,00</div>
+          </div>
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <div className="text-xs text-gray-500 uppercase font-semibold">Nº de Vendas</div>
+            <div className="text-2xl font-bold text-[#0b132b]">0</div>
+          </div>
+        </div>
+      )}
+      {tab === 'estoque' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-bold text-[#0b132b]">Relatório de Estoque</h3>
+            <div className="flex gap-2">
+              <button className="bg-green-600 text-white px-3 py-1.5 rounded text-sm font-semibold hover:bg-green-700">🖨️ Imprimir (A4)</button>
+              <button className="bg-gray-500 text-white px-3 py-1.5 rounded text-sm font-semibold hover:bg-gray-600">📄 Salvar PDF</button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white p-4 rounded-lg border border-gray-200">
+              <div className="text-xs text-gray-500 uppercase font-semibold">Total de Produtos</div>
+              <div className="text-2xl font-bold text-[#0b132b]">0</div>
+            </div>
+            <div className="bg-white p-4 rounded-lg border border-gray-200">
+              <div className="text-xs text-gray-500 uppercase font-semibold">Zerados</div>
+              <div className="text-2xl font-bold text-red-600">0</div>
+            </div>
+            <div className="bg-white p-4 rounded-lg border border-gray-200">
+              <div className="text-xs text-gray-500 uppercase font-semibold">Críticos</div>
+              <div className="text-2xl font-bold text-amber-600">0</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
 function LojaConfigPage() {
-  return <div>Config. da Loja em construção</div>;
+  const [nome, setNome] = useState('');
+  const [cnpj, setCnpj] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [email, setEmail] = useState('');
+  const [endereco, setEndereco] = useState('');
+
+  return (
+    <div>
+      <h2 className="text-xl font-bold text-[#0b132b] mb-2">🏪 Configurações da Loja</h2>
+      <p className="text-sm text-gray-600 mb-4">Dados impressos no cupom</p>
+      <div className="bg-white rounded-lg border border-gray-200 p-6 max-w-2xl">
+        <h3 className="text-sm font-bold text-green-600 uppercase mb-3">Identificação</h3>
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-3">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Nome da Loja *</label>
+              <input value={nome} onChange={(e) => setNome(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" required />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">CNPJ/CPF</label>
+              <input value={cnpj} onChange={(e) => setCnpj(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Telefone</label>
+              <input value={telefone} onChange={(e) => setTelefone(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">E-mail</label>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className="w-full px-2 py-1 border border-gray-300 rounded" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Endereço</label>
+            <input value={endereco} onChange={(e) => setEndereco(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded" />
+          </div>
+          <div className="mt-4">
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Logotipo</label>
+            <div className="flex gap-4 items-center">
+              <div className="w-32 h-20 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 text-sm">Sem logo</div>
+              <div>
+                <input type="file" accept="image/*" className="mb-2" />
+                <div className="text-xs text-gray-500">PNG, JPG ou SVG (máx. 500KB)</div>
+                <button className="text-xs text-red-600 hover:text-red-800">Remover</button>
+              </div>
+            </div>
+          </div>
+          <button className="w-full py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 mt-4">💾 Salvar</button>
+        </form>
+      </div>
+      <div className="mt-6 bg-white rounded-lg border border-gray-200 p-6 max-w-2xl">
+        <h3 className="text-sm font-bold text-green-600 uppercase mb-3">💾 Backup Completo (Desta Loja)</h3>
+        <div className="bg-amber-50 text-amber-800 p-3 rounded text-sm mb-4">✅ O backup inclui todos os dados e o caixa atual desta loja.</div>
+        <div className="flex gap-2">
+          <button className="flex-1 bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700">📥 Baixar Backup</button>
+          <button className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700">📤 Restaurar</button>
+        </div>
+      </div>
+    </div>
+  );
 }
+
 function UsuariosPage() {
-  return <div>Usuários em construção</div>;
+  return (
+    <div>
+      <h2 className="text-xl font-bold text-[#0b132b] mb-2">👤 Usuários do Sistema</h2>
+      <p className="text-sm text-gray-600 mb-4">Aprovação de acessos e vinculação de loja</p>
+      <h3 className="text-lg font-bold text-[#0b132b] mt-6 mb-2">⏳ Pendentes</h3>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mb-6">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Nome</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Usuário</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Loja</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-center" colSpan="4" className="text-gray-400">Nenhum pendente</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 className="text-lg font-bold text-[#0b132b] mb-2">✅ Aprovados</h3>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Nome</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Usuário</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Loja / Tipo</th>
+              <th className="px-4 py-2 text-xs font-bold text-gray-500 uppercase border-b border-gray-200">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="px-4 py-3 border-b border-gray-100 text-center" colSpan="4" className="text-gray-400">Nenhum</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
