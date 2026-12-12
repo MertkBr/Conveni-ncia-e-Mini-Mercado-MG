@@ -195,32 +195,33 @@ const pullFromCloud = async (
   setState: (s: any) => void
 ) => {
   try {
+    const resultado: any = {};
     const { data: gData } = await supabase.from('app_state').select('data').eq('id', 'conveniencia_usuarios_global').single();
     if (gData?.data?.usuarios?.length) {
-      setState((prev: any) => ({ ...prev, usuarios: gData.data.usuarios }));
+      resultado.usuarios = gData.data.usuarios;
     }
     const { data, error } = await supabase.from('app_state').select('data').eq('id', 'conveniencia_' + lojaAtualId).single();
     if (error && error.code !== 'PGRST116') throw error;
     if (data?.data) {
       const d = data.data;
-      setState((prev: any) => ({
-        ...prev,
-        categorias: d.categorias || prev.categorias,
-        produtos: d.produtos || prev.produtos,
-        clientes: d.clientes || prev.clientes,
-        fornecedores: d.fornecedores || prev.fornecedores,
-        vendas: d.vendas || prev.vendas,
-        contasPagar: d.contasPagar || prev.contasPagar,
-        contasReceber: d.contasReceber || prev.contasReceber,
-        fiados: d.fiados || prev.fiados,
-        loja: d.loja || prev.loja,
-        caixa: d.caixa ? {
+      resultado.categorias = d.categorias;
+      resultado.produtos = d.produtos;
+      resultado.clientes = d.clientes;
+      resultado.fornecedores = d.fornecedores;
+      resultado.vendas = d.vendas;
+      resultado.contasPagar = d.contasPagar;
+      resultado.contasReceber = d.contasReceber;
+      resultado.fiados = d.fiados;
+      resultado.loja = d.loja;
+      if (d.caixa) {
+        resultado.caixa = {
           ...d.caixa,
           movimentos: Array.isArray(d.caixa.movimentos) ? d.caixa.movimentos : [],
           fechamentos: Array.isArray(d.caixa.fechamentos) ? d.caixa.fechamentos : [],
-        } : prev.caixa,
-      }));
+        };
+      }
     }
+    if (Object.keys(resultado).length) setState(resultado);
   } catch (err) {
     console.error('❌ Erro ao puxar da nuvem:', err);
   }
@@ -235,7 +236,7 @@ const Toast = ({ msg, tipo }: { msg: string; tipo?: 'erro' }) => {
   );
 };
 
-const ModalOverlay = ({ id, isOpen, onClose, children }: { id: string; isOpen: boolean; onClose: () => void; children: React.ReactNode }) => {
+const ModalOverlay = ({ isOpen, onClose, children }: { id: string; isOpen: boolean; onClose: () => void; children: React.ReactNode }) => {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 bg-black/80 z-[1000] flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
@@ -298,7 +299,7 @@ export default function Index() {
   const [regUsuario, setRegUsuario] = useState('');
   const [regSenha, setRegSenha] = useState('');
   const [regSenha2, setRegSenha2] = useState('');
-  const [regLoja, setRegLoja] = useState('');
+  const [regLoja, setRegLoja] = useState(LOJAS[0].id);
   const [catNome, setCatNome] = useState('');
   const [prodCodigo, setProdCodigo] = useState('');
   const [prodBarras, setProdBarras] = useState('');
@@ -339,7 +340,9 @@ export default function Index() {
 
   const carregarDadosLoja = useCallback(() => {
     setCategorias(DB.get('categorias', SEED_CATS).length ? DB.get('categorias', SEED_CATS) : SEED_CATS.slice());
-    setProdutos(DB.get('produtos', []));
+    const listaProdutos: Produto[] = DB.get('produtos', []);
+    migrarProdutos(listaProdutos);
+    setProdutos(listaProdutos);
     setClientes(DB.get('clientes', []));
     setFornecedores(DB.get('fornecedores', []));
     setVendas(DB.get('vendas', []));
@@ -355,7 +358,6 @@ export default function Index() {
       movimentos: Array.isArray(c.movimentos) ? c.movimentos : [],
       fechamentos: Array.isArray(c.fechamentos) ? c.fechamentos : [],
     });
-    migrarProdutos(produtos);
   }, []);
 
   // Refs sempre atualizadas (para salvar() manual nunca gravar estado velho)
@@ -411,6 +413,51 @@ export default function Index() {
 
   const abrirModal = (id: string) => setModalAberto(id);
   const fecharModal = () => setModalAberto(null);
+
+  const imprimirCupom = (largura: number) => {
+    if (!vendaAtual) return;
+    const v = vendaAtual;
+    const formas: Record<string, string> = { dinheiro: 'Dinheiro', pix: 'PIX', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' };
+    const itensHtml = v.itens.map((it) => `
+      <div class="item">
+        <div>${esc(it.nome)}</div>
+        <div class="row"><span>${it.qtd} x ${fmtMoney(it.preco)}</span><span>${fmtMoney(it.qtd * it.preco)}</span></div>
+      </div>`).join('');
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cupom ${esc(v.numero)}</title>
+    <style>
+      @page { margin: 0; }
+      body { font-family: monospace; width: ${largura}mm; margin: 0 auto; padding: 2mm; font-size: ${largura === 58 ? '11px' : '12px'}; color: #000; }
+      .center { text-align: center; }
+      .bold { font-weight: bold; }
+      .row { display: flex; justify-content: space-between; }
+      .item { margin-bottom: 4px; }
+      .sep { border-top: 1px dashed #000; margin: 6px 0; }
+      .total { font-size: 1.3em; }
+    </style></head><body>
+      <div class="center bold">${esc(loja.nome || 'CONVENIÊNCIA')}</div>
+      ${loja.cnpj ? `<div class="center">${esc(loja.cnpj)}</div>` : ''}
+      ${loja.telefone ? `<div class="center">${esc(loja.telefone)}</div>` : ''}
+      ${loja.endereco ? `<div class="center">${esc(loja.endereco)}</div>` : ''}
+      <div class="sep"></div>
+      <div class="row"><span>Venda ${esc(v.numero)}</span><span>${fmtDataHora(v.data)}</span></div>
+      <div>Cliente: ${esc(v.clienteNome)}</div>
+      <div class="sep"></div>
+      ${itensHtml}
+      <div class="sep"></div>
+      <div class="row"><span>Subtotal</span><span>${fmtMoney(v.subtotal)}</span></div>
+      ${v.desconto > 0 ? `<div class="row"><span>Desconto</span><span>-${fmtMoney(v.desconto)}</span></div>` : ''}
+      <div class="row bold total"><span>TOTAL</span><span>${fmtMoney(v.total)}</span></div>
+      <div class="row"><span>Pagamento</span><span>${esc(formas[v.formaPagamento] || v.formaPagamento)}</span></div>
+      <div class="sep"></div>
+      <div class="center">Obrigado pela preferência!</div>
+    </body></html>`;
+    const w = window.open('', '_blank', 'width=420,height=640');
+    if (!w) { toast('Permita pop-ups no navegador para imprimir o cupom.', 'erro'); return; }
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 300);
+  };
 
   // ============ RENDER ============
   return (
@@ -516,7 +563,7 @@ export default function Index() {
               {page === 'fornecedores' && <Fornecedores fornecedores={fornecedores} setFornecedores={setFornecedores} buscaForn={buscaForn} setBuscaForn={setBuscaForn} salvar={salvar} toast={toast} abrirModal={abrirModal} setFornEditando={setFornEditando} setFornNome={setFornNome} setFornDoc={setFornDoc} setFornTelefone={setFornTelefone} setFornEmail={setFornEmail} setFornEndereco={setFornEndereco} />}
               {page === 'financeiro' && <Financeiro contasPagar={contasPagar} setContasPagar={setContasPagar} contasReceber={contasReceber} setContasReceber={setContasReceber} fornecedores={fornecedores} clientes={clientes} fiados={fiados} setFiados={setFiados} caixa={caixa} setCaixa={setCaixa} salvar={salvar} toast={toast} abrirModal={abrirModal} setContaTipo={setContaTipo} setContaDesc={setContaDesc} setContaValor={setContaValor} setContaVenc={setContaVenc} setContaPessoa={setContaPessoa} setFiadoAtual={setFiadoAtual} setFiadoValor={setFiadoValor} />}
               {page === 'relatorios' && <Relatorios vendas={vendas} produtos={produtos} relDe={relDe} setRelDe={setRelDe} relAte={relAte} setRelAte={setRelAte} />}
-              {page === 'loja' && <LojaConfigPage loja={loja} setLoja={setLoja} lojaNome={lojaNome} setLojaNome={setLojaNome} lojaCnpj={lojaCnpj} setLojaCnpj={setLojaCnpj} lojaTelefone={lojaTelefone} setLojaTelefone={setLojaTelefone} lojaEmail={lojaEmail} setLojaEmail={setLojaEmail} lojaEndereco={lojaEndereco} setLojaEndereco={setLojaEndereco} salvar={salvar} toast={toast} produtos={produtos} clientes={clientes} fornecedores={fornecedores} vendas={vendas} fiados={fiados} contasPagar={contasPagar} contasReceber={contasReceber} categorias={categorias} caixa={caixa} setCategorias={setCategorias} setProdutos={setProdutos} setClientes={setClientes} setFornecedores={setFornecedores} setVendas={setVendas} setContasPagar={setContasPagar} setContasReceber={setContasReceber} setFiados={setFiados} setCaixa={setCaixa} />}
+              {page === 'loja' && <LojaConfigPage loja={loja} setLoja={setLoja} lojaNome={lojaNome} setLojaNome={setLojaNome} lojaCnpj={lojaCnpj} setLojaCnpj={setLojaCnpj} lojaTelefone={lojaTelefone} setLojaTelefone={setLojaTelefone} lojaEmail={lojaEmail} setLojaEmail={setLojaEmail} lojaEndereco={lojaEndereco} setLojaEndereco={setLojaEndereco} salvar={salvar} toast={toast} produtos={produtos} clientes={clientes} fornecedores={fornecedores} vendas={vendas} fiados={fiados} contasPagar={contasPagar} contasReceber={contasReceber} categorias={categorias} caixa={caixa} usuarios={usuarios} setCategorias={setCategorias} setProdutos={setProdutos} setClientes={setClientes} setFornecedores={setFornecedores} setVendas={setVendas} setContasPagar={setContasPagar} setContasReceber={setContasReceber} setFiados={setFiados} setCaixa={setCaixa} />}
               {page === 'usuarios' && <UsuariosPage usuarios={usuarios} setUsuarios={setUsuarios} salvar={salvar} toast={toast} />}
             </main>
           </div>
@@ -910,7 +957,7 @@ export default function Index() {
                 if (formaPagSel === 'fiado') {
                   setFiados([...fiados, { id: nextId(fiados), clienteId: clienteId!, clienteNome, valor: total, descricao: 'Venda', data: new Date().toISOString(), pago: false }]);
                 }
-                const numero = 'V' + String(vendas.length + 1).padStart(4, '0');
+                const numero = 'V' + String(nextId(vendas)).padStart(4, '0');
                 const venda: Venda = {
                   id: nextId(vendas), numero, data: new Date().toISOString(), clienteId, clienteNome,
                   itens: carrinho.slice(),
@@ -948,8 +995,8 @@ export default function Index() {
             <p className="text-center text-sm text-gray-600 mb-1">Venda <strong>{vendaAtual.numero}</strong></p>
             <p className="text-center text-2xl font-bold text-green-800 mb-4">{fmtMoney(vendaAtual.total)}</p>
             <div className="flex justify-center gap-2">
-              <button onClick={() => toast('Impressão de cupom simulada')} className="px-4 py-1 bg-amber-500 text-white rounded text-sm hover:bg-amber-600">🧻 Cupom 58mm</button>
-              <button onClick={() => toast('Impressão de cupom simulada')} className="px-4 py-1 bg-amber-500 text-white rounded text-sm hover:bg-amber-600">📃 Cupom 80mm</button>
+              <button onClick={() => imprimirCupom(58)} className="px-4 py-1 bg-amber-500 text-white rounded text-sm hover:bg-amber-600">🧻 Cupom 58mm</button>
+              <button onClick={() => imprimirCupom(80)} className="px-4 py-1 bg-amber-500 text-white rounded text-sm hover:bg-amber-600">📃 Cupom 80mm</button>
             </div>
             <div className="flex justify-end mt-6">
               <button onClick={() => { setVendaAtual(null); }} className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Concluir</button>
@@ -966,7 +1013,7 @@ export default function Index() {
             <form onSubmit={(e) => {
               e.preventDefault();
               const v = parseFloat(caixaValor) || 0;
-              setCaixa({ aberto: true, abertura: new Date().toISOString(), valorInicial: v, movimentos: [], fechamentos: [] });
+              setCaixa({ aberto: true, abertura: new Date().toISOString(), valorInicial: v, movimentos: [], fechamentos: caixa.fechamentos });
               salvar();
               fecharModal();
               setCaixaValor('0');
@@ -1030,7 +1077,7 @@ export default function Index() {
             <h2 className="text-lg font-bold mb-4">🔒 Fechar Caixa</h2>
             <div className="space-y-3">
               <p><strong>Valor Inicial:</strong> {fmtMoney(caixa.valorInicial)}</p>
-              <p><strong>Total em Caixa:</strong> <span className="text-green-700 font-bold text-lg">{fmtMoney(caixa.movimentos.reduce((s, m) => s + Number(m.valor || 0), 0) + Number(caixa.valorInicial || 0))}</span></p>
+              <p><strong>Total em Caixa:</strong> <span className="text-green-700 font-bold text-lg">{fmtMoney(caixa.movimentos.reduce((s, m) => m.tipo === 'sangria' ? s - Number(m.valor || 0) : s + Number(m.valor || 0), Number(caixa.valorInicial || 0)))}</span></p>
               <div className="border-t pt-3">
                 <div className="font-semibold text-sm mb-2">Por Forma de Pagamento</div>
                 {Object.entries(caixa.movimentos.reduce((acc: Record<string, number>, m) => {
@@ -1044,7 +1091,7 @@ export default function Index() {
             <div className="flex justify-end gap-2 mt-6">
               <button type="button" onClick={fecharModal} className="px-4 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancelar</button>
               <button type="button" onClick={() => {
-                const total = caixa.movimentos.reduce((s, m) => s + Number(m.valor || 0), 0) + Number(caixa.valorInicial || 0);
+                const total = caixa.movimentos.reduce((s, m) => m.tipo === 'sangria' ? s - Number(m.valor || 0) : s + Number(m.valor || 0), Number(caixa.valorInicial || 0));
                 setCaixa({ ...caixa, fechamentos: [...caixa.fechamentos, {
                   id: nextId(caixa.fechamentos), abertura: caixa.abertura || '', fechamento: new Date().toISOString(),
                   valorInicial: caixa.valorInicial, total, movimentos: caixa.movimentos.slice(),
@@ -1465,7 +1512,7 @@ function PDV({ produtos, clientes, caixa, carrinho, setCarrinho, pdvBusca, setPd
 }
 
 // ============ CAIXA ============
-function Caixa({ caixa, setCaixa, salvar, toast, abrirModal, setMovCxTipo, setMovCxValor, setMovCxObs }: any) {
+function Caixa({ caixa, abrirModal, setMovCxTipo, setMovCxValor, setMovCxObs }: any) {
   const saldo = caixa.movimentos.reduce((s, m) => {
     if (m.tipo === 'sangria') return s - Number(m.valor || 0);
     return s + Number(m.valor || 0);
@@ -1577,7 +1624,7 @@ function Caixa({ caixa, setCaixa, salvar, toast, abrirModal, setMovCxTipo, setMo
 }
 
 // ============ PRODUTOS ============
-function Produtos({ produtos, setProdutos, categorias, fornecedores, buscaProdutos, setBuscaProdutos, salvar, toast, abrirModal, setProdutoEditando, setDadosProdutoTemporarios, setProdCodigo, setProdBarras, setProdNome, setProdCategoria, setProdUnidade, setProdConteudo, setProdCusto, setProdPreco, setProdPrecoUn, setProdEstoque, setProdMinimo, setProdValidade, setProdFornecedor }: any) {
+function Produtos({ produtos, setProdutos, categorias, buscaProdutos, setBuscaProdutos, salvar, toast, abrirModal, setProdutoEditando, setDadosProdutoTemporarios, setProdCodigo, setProdBarras, setProdNome, setProdCategoria, setProdUnidade, setProdConteudo, setProdCusto, setProdPreco, setProdPrecoUn, setProdEstoque, setProdMinimo, setProdValidade, setProdFornecedor }: any) {
   const b = buscaProdutos.toLowerCase().trim();
   const lista = !b ? produtos : produtos.filter((p) =>
     (p.nome || '').toLowerCase().includes(b) ||
@@ -1630,9 +1677,14 @@ function Produtos({ produtos, setProdutos, categorias, fornecedores, buscaProdut
           <h2 className="text-2xl font-bold text-[#0b132b]">📦 Produtos</h2>
           <p className="text-sm text-gray-500">Gestão do estoque</p>
         </div>
-        <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 flex items-center gap-1" onClick={abrirNovoProduto}>
-          <Plus size={18} /> ➕ Novo Produto
-        </button>
+        <div className="flex gap-2">
+          <button className="bg-amber-500 text-white px-4 py-2 rounded font-bold hover:bg-amber-600 flex items-center gap-1" onClick={() => abrirModal('modal-categoria')}>
+            🏷️ Nova Categoria
+          </button>
+          <button className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 flex items-center gap-1" onClick={abrirNovoProduto}>
+            <Plus size={18} /> ➕ Novo Produto
+          </button>
+        </div>
       </div>
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <div className="p-4 border-b border-gray-200">
@@ -1700,7 +1752,7 @@ function Produtos({ produtos, setProdutos, categorias, fornecedores, buscaProdut
 }
 
 // ============ CLIENTES ============
-function Clientes({ clientes, setClientes, fiados, buscaClientes, setBuscaClientes, salvar, toast, abrirModal, setClienteEditando, setCliNome, setCliDoc, setCliTelefone, setCliEmail, setCliLimite, setCliEndereco }: any) {
+function Clientes({ clientes, setClientes, fiados, buscaClientes, setBuscaClientes, salvar, abrirModal, setClienteEditando, setCliNome, setCliDoc, setCliTelefone, setCliEmail, setCliLimite, setCliEndereco }: any) {
   const b = buscaClientes.toLowerCase().trim();
   const lista = !b ? clientes : clientes.filter((c) =>
     (c.nome || '').toLowerCase().includes(b) ||
@@ -1792,7 +1844,7 @@ function Clientes({ clientes, setClientes, fiados, buscaClientes, setBuscaClient
 }
 
 // ============ FORNECEDORES ============
-function Fornecedores({ fornecedores, setFornecedores, buscaForn, setBuscaForn, salvar, toast, abrirModal, setFornEditando, setFornNome, setFornDoc, setFornTelefone, setFornEmail, setFornEndereco }: any) {
+function Fornecedores({ fornecedores, setFornecedores, buscaForn, setBuscaForn, salvar, abrirModal, setFornEditando, setFornNome, setFornDoc, setFornTelefone, setFornEmail, setFornEndereco }: any) {
   const b = buscaForn.toLowerCase().trim();
   const lista = !b ? fornecedores : fornecedores.filter((f) =>
     (f.nome || '').toLowerCase().includes(b) ||
@@ -2224,7 +2276,7 @@ function Relatorios({ vendas, produtos, relDe, setRelDe, relAte, setRelAte }: an
 }
 
 // ============ LOJA CONFIG ============
-function LojaConfigPage({ loja, setLoja, lojaNome, setLojaNome, lojaCnpj, setLojaCnpj, lojaTelefone, setLojaTelefone, lojaEmail, setLojaEmail, lojaEndereco, setLojaEndereco, salvar, toast, produtos, clientes, fornecedores, vendas, fiados, contasPagar, contasReceber, categorias, caixa, setCategorias, setProdutos, setClientes, setFornecedores, setVendas, setContasPagar, setContasReceber, setFiados, setCaixa }: any) {
+function LojaConfigPage({ loja, setLoja, lojaNome, setLojaNome, lojaCnpj, setLojaCnpj, lojaTelefone, setLojaTelefone, lojaEmail, setLojaEmail, lojaEndereco, setLojaEndereco, salvar, toast, produtos, clientes, fornecedores, vendas, fiados, contasPagar, contasReceber, categorias, caixa, usuarios, setCategorias, setProdutos, setClientes, setFornecedores, setVendas, setContasPagar, setContasReceber, setFiados, setCaixa }: any) {
   const carregarLoja = () => {
     setLojaNome(loja.nome || '');
     setLojaCnpj(loja.cnpj || '');
@@ -2311,29 +2363,50 @@ function LojaConfigPage({ loja, setLoja, lojaNome, setLojaNome, lojaCnpj, setLoj
       try {
         const b = JSON.parse(ev.target.result as string);
         if (b._app !== 'CONVENIENCIA') { alert('Arquivo não é um backup válido do sistema.'); e.target.value = ''; return; }
-        setCategorias(Array.isArray(b.categorias) && b.categorias.length ? b.categorias : categorias);
-        setProdutos(Array.isArray(b.produtos) ? b.produtos : []);
-        setClientes(Array.isArray(b.clientes) ? b.clientes : []);
-        setFornecedores(Array.isArray(b.fornecedores) ? b.fornecedores : []);
-        setVendas(Array.isArray(b.vendas) ? b.vendas : []);
-        setContasPagar(Array.isArray(b.contasPagar) ? b.contasPagar : []);
-        setContasReceber(Array.isArray(b.contasReceber) ? b.contasReceber : []);
-        setFiados(Array.isArray(b.fiados) ? b.fiados : []);
-        setLoja((b.loja && typeof b.loja === 'object') ? b.loja : loja);
-        if (b.caixa && typeof b.caixa === 'object') {
-          setCaixa({
-            aberto: !!b.caixa.aberto,
-            abertura: b.caixa.abertura || null,
-            valorInicial: Number(b.caixa.valorInicial) || 0,
-            movimentos: Array.isArray(b.caixa.movimentos) ? b.caixa.movimentos : [],
-            fechamentos: Array.isArray(b.caixa.fechamentos) ? b.caixa.fechamentos : [],
-          });
-        }
-        if (!salvar()) {
+        const novasCategorias = Array.isArray(b.categorias) && b.categorias.length ? b.categorias : categorias;
+        const novosProdutos = Array.isArray(b.produtos) ? b.produtos : [];
+        const novosClientes = Array.isArray(b.clientes) ? b.clientes : [];
+        const novosFornecedores = Array.isArray(b.fornecedores) ? b.fornecedores : [];
+        const novasVendas = Array.isArray(b.vendas) ? b.vendas : [];
+        const novasContasPagar = Array.isArray(b.contasPagar) ? b.contasPagar : [];
+        const novasContasReceber = Array.isArray(b.contasReceber) ? b.contasReceber : [];
+        const novosFiados = Array.isArray(b.fiados) ? b.fiados : [];
+        const novaLoja = (b.loja && typeof b.loja === 'object') ? b.loja : loja;
+        const novoCaixa = (b.caixa && typeof b.caixa === 'object') ? {
+          aberto: !!b.caixa.aberto,
+          abertura: b.caixa.abertura || null,
+          valorInicial: Number(b.caixa.valorInicial) || 0,
+          movimentos: Array.isArray(b.caixa.movimentos) ? b.caixa.movimentos : [],
+          fechamentos: Array.isArray(b.caixa.fechamentos) ? b.caixa.fechamentos : [],
+        } : caixa;
+        // Grava direto no banco (o estado React ainda é o antigo neste instante)
+        let ok = true;
+        ok = DB.set('categorias', novasCategorias) && ok;
+        ok = DB.set('produtos', novosProdutos) && ok;
+        ok = DB.set('clientes', novosClientes) && ok;
+        ok = DB.set('fornecedores', novosFornecedores) && ok;
+        ok = DB.set('vendas', novasVendas) && ok;
+        ok = DB.set('contasPagar', novasContasPagar) && ok;
+        ok = DB.set('contasReceber', novasContasReceber) && ok;
+        ok = DB.set('fiados', novosFiados) && ok;
+        ok = DB.set('loja', novaLoja) && ok;
+        ok = DB.set('caixa', novoCaixa) && ok;
+        if (!ok) {
           alert('⚠️ Erro ao salvar os dados restaurados.');
           e.target.value = '';
           return;
         }
+        pushToCloud(novasCategorias, novosProdutos, novosClientes, novosFornecedores, novasVendas, novasContasPagar, novasContasReceber, novosFiados, novaLoja, novoCaixa, usuarios);
+        setCategorias(novasCategorias);
+        setProdutos(novosProdutos);
+        setClientes(novosClientes);
+        setFornecedores(novosFornecedores);
+        setVendas(novasVendas);
+        setContasPagar(novasContasPagar);
+        setContasReceber(novasContasReceber);
+        setFiados(novosFiados);
+        setLoja(novaLoja);
+        setCaixa(novoCaixa);
         alert('✅ Backup restaurado com sucesso!\nA página vai recarregar.');
         location.reload();
       } catch (ex: any) {
