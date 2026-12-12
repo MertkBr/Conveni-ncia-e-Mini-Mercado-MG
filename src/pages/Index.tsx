@@ -927,7 +927,7 @@ export default function Index() {
                 setPagValorRecebido('');
                 setFormaPagSel('dinheiro');
                 setPage('dashboard');
-              } className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Confirmar</button>
+              }} className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Confirmar</button>
             </div>
           </div>
         </ModalOverlay>
