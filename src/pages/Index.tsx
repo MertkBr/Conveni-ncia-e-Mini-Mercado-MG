@@ -171,36 +171,45 @@ const migrarProdutos = (lista: Produto[]) => {
 };
 
 // ============ NUVEM ============
+// Fila de envios: um envio só começa depois que o anterior termina.
+// Isso impede que um estado antigo (ex.: logo antes de uma venda) sobrescreva
+// um estado mais novo na nuvem quando as respostas chegam fora de ordem.
+let pushQueue: Promise<boolean> = Promise.resolve(true);
+
 const pushToCloud = async (
   categorias: Categoria[], produtos: Produto[], clientes: Cliente[],
   fornecedores: Fornecedor[], vendas: Venda[], contasPagar: ContaPagar[],
   contasReceber: ContaReceber[], fiados: Fiado[], loja: LojaConfig, caixa: Caixa,
   usuarios: Usuario[]
 ): Promise<boolean> => {
-  if (!supabase) {
-    console.warn('☁️ [Sync] Sem conexão com a nuvem (chaves não configuradas) — dados só no navegador.');
-    return false;
-  }
-  try {
-    const estado = { categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa };
-    const r1 = await supabase.from('app_state').upsert({
-      id: 'conveniencia_' + lojaAtualId,
-      data: estado,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'id' });
-    if (r1.error) throw r1.error;
-    const r2 = await supabase.from('app_state').upsert({
-      id: 'conveniencia_usuarios_global',
-      data: { usuarios },
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'id' });
-    if (r2.error) throw r2.error;
-    console.log(`☁️ [Sync] Enviado para a nuvem: loja "${lojaAtualId}" às ${new Date().toLocaleTimeString('pt-BR')}`);
-    return true;
-  } catch (err) {
-    console.error('❌ [Sync] Erro ao enviar para a nuvem:', err);
-    return false;
-  }
+  const run = async (): Promise<boolean> => {
+    if (!supabase) {
+      console.warn('☁️ [Sync] Sem conexão com a nuvem (chaves não configuradas) — dados só no navegador.');
+      return false;
+    }
+    try {
+      const estado = { categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa };
+      const r1 = await supabase.from('app_state').upsert({
+        id: 'conveniencia_' + lojaAtualId,
+        data: estado,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'id' });
+      if (r1.error) throw r1.error;
+      const r2 = await supabase.from('app_state').upsert({
+        id: 'conveniencia_usuarios_global',
+        data: { usuarios },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'id' });
+      if (r2.error) throw r2.error;
+      console.log(`☁️ [Sync] Enviado para a nuvem: loja "${lojaAtualId}" às ${new Date().toLocaleTimeString('pt-BR')}`);
+      return true;
+    } catch (err) {
+      console.error('❌ [Sync] Erro ao enviar para a nuvem:', err);
+      return false;
+    }
+  };
+  pushQueue = pushQueue.then(run);
+  return pushQueue;
 };
 
 const pullFromCloud = async (
@@ -404,9 +413,9 @@ export default function Index() {
   const stateRef = useRef({ categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios });
   stateRef.current = { categorias, produtos, clientes, fornecedores, vendas, contasPagar, contasReceber, fiados, loja, caixa, usuarios };
 
-  const salvar = useCallback(() => {
+  const salvar = useCallback((estadoOverride?: any) => {
     if (syncingRef.current) return true;
-    const s = stateRef.current;
+    const s = estadoOverride || stateRef.current;
     let ok = true;
     ok = DB.set('categorias', s.categorias) && ok;
     ok = DB.set('produtos', s.produtos) && ok;
@@ -1160,7 +1169,17 @@ export default function Index() {
                     descricao: 'Venda ' + numero + ' (' + clienteNome + ')', forma: formaPagSel, data: new Date().toISOString(),
                   }] });
                 }
-                if (!salvar()) { toast('⚠️ Erro ao salvar. Faça backup!', 'erro'); }
+                // Salva já com o estado atualizado (venda + movimento do caixa incluídos),
+                // para não gravar um estado antigo por causa do batching do React.
+                const estadoPosVenda = {
+                  categorias, produtos, clientes, fornecedores,
+                  vendas: [...vendas, venda],
+                  contasPagar, contasReceber, fiados: formaPagSel === 'fiado' ? [...fiados, { id: nextId(fiados), clienteId: clienteId!, clienteNome, valor: total, descricao: 'Venda', data: new Date().toISOString(), pago: false }] : fiados,
+                  loja,
+                  caixa: caixa.aberto && formaPagSel !== 'fiado' ? { ...caixa, movimentos: [...caixa.movimentos, { id: nextId(caixa.movimentos), tipo: 'venda', valor: total, descricao: 'Venda ' + numero + ' (' + clienteNome + ')', forma: formaPagSel, data: new Date().toISOString() }] } : caixa,
+                  usuarios,
+                };
+                if (!salvar(estadoPosVenda)) { toast('⚠️ Erro ao salvar. Faça backup!', 'erro'); }
                 let troco = 0;
                 if (formaPagSel === 'dinheiro') {
                   const rec = parseFloat(pagValorRecebido) || 0;
