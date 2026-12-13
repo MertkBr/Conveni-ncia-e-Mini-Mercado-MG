@@ -31,6 +31,18 @@ input, select, textarea, button {
   font-family: inherit;
 }
 
+/* Impede seleção de texto ao clicar por engano (uso em tela de toque/PDV).
+   Campos de digitação continuam selecionáveis normalmente. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Garante que as opções dos selects sejam legíveis (texto escuro no menu suspenso) */
 select option {
   color: #000;

@@ -1643,18 +1643,18 @@ function PDV({ produtos, clientes, caixa, carrinho, setCarrinho, pdvBusca, setPd
                         <div className="text-xs text-gray-500 mb-2">Estoque: {emb} {lblEmb.toLowerCase()}{emb === 1 ? '' : 's'}{resto > 0 ? ' + ' + resto + ' un' : ''}</div>
                         <div className="flex flex-col gap-2">
                           <button
-                            onClick={() => addCarrinho(p.id, 'embalagem')}
-                            disabled={emb < 1}
-                            className="w-full py-2 bg-green-600 text-white text-xs font-bold rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
-                          >
-                            <span>📦 {lblEmb} ({p.conteudo} un)</span><span>{fmtMoney(p.preco)}</span>
-                          </button>
-                          <button
                             onClick={() => addCarrinho(p.id, 'unidade')}
                             disabled={resto < 1 && emb < 1}
-                            className="w-full py-2 bg-green-100 text-green-700 text-xs font-bold rounded hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
+                            className="w-full py-3 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between shadow"
                           >
                             <span>🔹 1 unidade</span><span>{fmtMoney(precoUn)}</span>
+                          </button>
+                          <button
+                            onClick={() => addCarrinho(p.id, 'embalagem')}
+                            disabled={emb < 1}
+                            className="w-full py-2 bg-green-100 text-green-700 text-xs font-bold rounded hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between"
+                          >
+                            <span>📦 {lblEmb} ({p.conteudo} un)</span><span>{fmtMoney(p.preco)}</span>
                           </button>
                         </div>
                       </div>
