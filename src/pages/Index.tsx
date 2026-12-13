@@ -1153,7 +1153,7 @@ export default function Index() {
                 fecharModal();
                 setPagValorRecebido('');
                 setFormaPagSel('dinheiro');
-                setPage('dashboard');
+                // Permanece no PDV após finalizar a venda (não vai ao Dashboard)
               }} className="px-4 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">✅ Confirmar</button>
             </div>
           </div>
