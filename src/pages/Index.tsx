@@ -476,7 +476,28 @@ export default function Index() {
         setContasReceber(s.contasReceber || cur.contasReceber);
         setFiados(s.fiados || cur.fiados);
         setLoja(s.loja || cur.loja);
-        setCaixa(s.caixa || cur.caixa);
+        // Merge do caixa: nunca apaga movimentos locais que ainda não estão na nuvem
+        // (ex.: venda recém-finalizada cujo envio ainda não concluiu).
+        if (s.caixa) {
+          const local = cur.caixa;
+          const remoto = s.caixa;
+          const idsRemoto = new Set((remoto.movimentos || []).map((m: any) => m.id));
+          const extrasLocais = (local.movimentos || []).filter((m: any) => !idsRemoto.has(m.id));
+          const idsFechRemoto = new Set((remoto.fechamentos || []).map((f: any) => f.id));
+          const fechExtras = (local.fechamentos || []).filter((f: any) => !idsFechRemoto.has(f.id));
+          const mesmoCaixa = local.abertura && remoto.abertura && local.abertura === remoto.abertura;
+          setCaixa({
+            ...remoto,
+            movimentos: [...(remoto.movimentos || []), ...extrasLocais].sort((a: any, b: any) => new Date(a.data).getTime() - new Date(b.data).getTime()),
+            fechamentos: [...(remoto.fechamentos || []), ...fechExtras],
+            // Se for o mesmo caixa aberto, mantém o valor inicial local (mais recente)
+            valorInicial: mesmoCaixa ? local.valorInicial : remoto.valorInicial,
+            aberto: mesmoCaixa ? local.aberto : remoto.aberto,
+            abertura: mesmoCaixa ? local.abertura : remoto.abertura,
+          });
+        } else {
+          setCaixa(s.caixa || cur.caixa);
+        }
         setUsuarios(s.usuarios || cur.usuarios);
       });
       setSyncStatus('ok');
